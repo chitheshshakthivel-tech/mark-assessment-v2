@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mark Assessment</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#185FA5;background:linear-gradient(160deg,#534AB7 0%,#185FA5 55%,#0F6E56 100%) fixed;color:#ffffff;min-height:100vh}
+  #top{display:none;justify-content:space-between;align-items:center;padding:10px 16px;background:rgba(0,0,0,.25);font-size:14px}
+  #top button{width:auto;padding:6px 12px;margin:0;font-size:13px;background:#ef4444;color:#fff}
+  .wrap{max-width:480px;margin:0 auto;padding:20px 16px 40px}
+  .view{display:none}
+  .view.on{display:block}
+  h1{font-size:26px;margin:24px 0 6px;text-align:center}
+  h2{font-size:19px;margin:8px 0 14px}
+  p.sub{color:#E6F1FB;text-align:center;margin:0 0 22px;font-size:14px}
+  button{display:block;width:100%;padding:14px;margin:10px 0;border:0;border-radius:14px;background:#ffffff;color:#3C3489;font-size:16px;font-weight:600}
+  button.alt{background:rgba(255,255,255,.18);color:#ffffff;border:1px solid rgba(255,255,255,.5)}
+  button.link{background:none;border:0;color:#E6F1FB;font-weight:500;font-size:14px;padding:8px}
+  button.big{padding:20px;font-size:18px;background:#ffffff;color:#3C3489;border:0}
+  button.big.alt{color:#0C447C;background:#ffffff;border:0}
+  input,select{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:0;background:#ffffff;color:#2C2C2A;font-size:16px}
+  label{font-size:13px;color:#E6F1FB}
+  .card{background:#ffffff;color:#2C2C2A;border-radius:16px;padding:16px;margin:12px 0}
+  .card label{color:#5F5E5A}
+  .card input,.card select{background:#F1EFE8;border:1px solid #D3D1C7}
+  .card button{background:#534AB7;color:#ffffff}
+  .card button.alt{background:#EEEDFE;color:#3C3489;border:0}
+  .card p.sub{color:#5F5E5A}
+  .msg{min-height:20px;font-size:14px;margin:6px 0;text-align:center}
+  .err{color:#FFD1D1;font-weight:500}.ok{color:#C0F5DD;font-weight:500}
+  .card .err{color:#A32D2D}.card .ok{color:#0F6E56}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px 4px;text-align:left;border-bottom:1px solid #D3D1C7}
+  th{color:#5F5E5A;font-weight:500}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .stat{background:#EEEDFE;border-radius:12px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:22px;color:#3C3489}
+  .stat span{font-size:12px;color:#5F5E5A}
+  .row{display:grid;grid-template-columns:2fr 1fr 1fr 34px;gap:6px;align-items:center}
+  .row input{margin:3px 0;padding:10px}
+  .card .row .x{width:34px;padding:8px 0;margin:0;background:#D3D1C7;color:#2C2C2A;font-size:14px}
+  .card .small{width:auto;display:inline-block;padding:6px 10px;margin:0;font-size:12px;background:#EEEDFE;color:#3C3489}
+</style>
+</head>
+<body>
+
+<div id="top"><span id="who"></span><button id="logoutBtn">Logout</button></div>
+
+<div class="wrap">
+
+  <!-- HOME -->
+  <div class="view on" id="v-home">
+    <h1>📚 Mark Assessment</h1>
+    <p class="sub">Neenga yaaru?</p>
+    <button class="big" data-act="role" data-v="student">🎓 Student</button>
+    <button class="big alt" data-act="role" data-v="teacher">👨‍🏫 Teacher</button>
+  </div>
+
+  <!-- EXAM -->
+  <div class="view" id="v-exam">
+    <h2>Exam select pannunga</h2>
+    <button class="big" data-act="exam" data-v="classTest">📝 Class Test</button>
+    <button class="big" data-act="exam" data-v="cat">🧪 CAT</button>
+    <button class="big" data-act="exam" data-v="semester">🎯 Semester</button>
+    <button class="big" data-act="exam" data-v="assignment">📄 Assignment</button>
+    <button class="link" data-act="goHome">← Back</button>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="view" id="v-login">
+    <h2 id="loginTitle">Login</h2>
+    <label>Email</label>
+    <input id="lEmail" type="email" placeholder="you@gmail.com" autocomplete="email">
+    <label>Password</label>
+    <input id="lPass" type="password" placeholder="Password" autocomplete="current-password">
+    <div class="msg" id="lMsg"></div>
+    <button data-act="login">Login</button>
+    <button class="alt" data-act="toSignup">Create account</button>
+    <button class="link" data-act="toExam">← Back</button>
+  </div>
+
+  <!-- SIGNUP -->
+  <div class="view" id="v-signup">
+    <h2>Create account</h2>
+    <label>Full name</label>
+    <input id="sName" placeholder="Peyar">
+    <label>Email</label>
+    <input id="sEmail" type="email" placeholder="you@gmail.com" autocomplete="email">
+    <label>Password (min 6 characters)</label>
+    <input id="sPass" type="password" placeholder="Password" autocomplete="new-password">
+    <label>Confirm password</label>
+    <input id="sPass2" type="password" placeholder="Confirm password" autocomplete="new-password">
+    <div id="codeBox" style="display:none">
+      <label>Teacher secret code</label>
+      <input id="sCode" placeholder="Teacher secret code">
+    </div>
+    <div class="msg" id="sMsg"></div>
+    <button data-act="signup">Create account</button>
+    <button class="link" data-act="toLogin">← Already account irukku? Login</button>
+  </div>
+
+  <!-- MARKS -->
+  <div class="view" id="v-marks">
+    <h2 id="marksTitle"></h2>
+    <div id="marksBody"></div>
+    <button class="link" data-act="toExam">← Vera exam paaka</button>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, writeBatch }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCkaA29J2RaCYk6VV83vtroAGPkqB45KEA",
+  authDomain: "mark-assessment-v2.firebaseapp.com",
+  projectId: "mark-assessment-v2",
+  storageBucket: "mark-assessment-v2.firebasestorage.app",
+  messagingSenderId: "1001581566045",
+  appId: "1:1001581566045:web:50dd0b654fe37e0b5dd5b4",
+  measurementId: "G-2D79XLBLX6"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const EXAMS = { classTest: "Class Test", cat: "CAT", semester: "Semester", assignment: "Assignment" };
+const S = { role: null, exam: null, user: null, profile: null, signingUp: false };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function show(id) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+  $(id).classList.add("on");
+  window.scrollTo(0, 0);
+}
+function msg(id, text, ok) {
+  const el = $(id);
+  el.textContent = text || "";
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+function friendly(e) {
+  const c = e.code || "";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "Email illa password thappu.";
+  if (c.includes("email-already-in-use")) return "Indha email already use-la irukku. Login pannunga.";
+  if (c.includes("weak-password")) return "Password kuraindhadhu 6 characters venum.";
+  if (c.includes("invalid-email")) return "Email format sariya illa.";
+  if (c.includes("network")) return "Internet check pannunga.";
+  if (c.includes("too-many-requests")) return "Romba attempts. Konjam neram aprom try pannunga.";
+  return e.message || "Edho thappu nadandhuduchu.";
+}
+function updateTop() {
+  if (S.user && S.profile) {
+    $("top").style.display = "flex";
+    $("who").textContent = `${S.profile.name} (${S.profile.role})`;
+  } else {
+    $("top").style.display = "none";
+  }
+}
+async function loadProfile(uid) {
+  try {
+    const s = await getDoc(doc(db, "users", uid));
+    return s.exists() ? s.data() : null;
+  } catch (e) { return null; }
+}
+
+/* ---------- grade / helpers ---------- */
+function gradeOf(p) {
+  if (p >= 90) return "A+";
+  if (p >= 80) return "A";
+  if (p >= 70) return "B";
+  if (p >= 60) return "C";
+  if (p >= 50) return "D";
+  if (p >= 40) return "E";
+  return "F";
+}
+
+/* ---------- auth state ---------- */
+onAuthStateChanged(auth, async u => {
+  if (S.signingUp) return;
+  S.user = u;
+  S.profile = u ? await loadProfile(u.uid) : null;
+  updateTop();
+});
+
+/* ---------- click routing ---------- */
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-act]");
+  if (!t) return;
+  const act = t.dataset.act, v = t.dataset.v;
+  try {
+    if (act === "role") {
+      S.role = v;
+      show("v-exam");
+    } else if (act === "goHome") {
+      show("v-home");
+    } else if (act === "exam") {
+      S.exam = v;
+      if (S.user && S.profile) {
+        if (S.profile.role !== S.role) {
+          alert(`Neenga ${S.profile.role} account-la login aagi irukeenga. Logout pannitu mela ${S.role} select pannunga.`);
+          return;
+        }
+        openMarks();
+      } else {
+        openLogin();
+      }
+    } else if (act === "toExam") {
+      show("v-exam");
+    } else if (act === "toSignup") {
+      $("codeBox").style.display = S.role === "teacher" ? "block" : "none";
+      msg("sMsg", "");
+      show("v-signup");
+    } else if (act === "toLogin") {
+      openLogin();
+    } else if (act === "login") {
+      await doLogin();
+    } else if (act === "signup") {
+      await doSignup();
+    } else if (act === "addRow") {
+      addRow();
+    } else if (act === "delRow") {
+      t.closest(".row").remove();
+    } else if (act === "saveMarks") {
+      await saveMarks();
+    } else if (act === "delResult") {
+      await deleteResult(t.dataset.uid);
+    }
+  } catch (err) {
+    console.error(err);
+    alert(friendly(err));
+  }
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  await signOut(auth);
+  S.user = null; S.profile = null; S.exam = null; S.role = null;
+  updateTop();
+  show("v-home");
+});
+
+/* ---------- login / signup ---------- */
+function openLogin() {
+  $("loginTitle").textContent = `${S.role === "teacher" ? "Teacher" : "Student"} Login – ${EXAMS[S.exam]}`;
+  msg("lMsg", "");
+  show("v-login");
+}
+
+async function doLogin() {
+  const email = $("lEmail").value.trim(), pass = $("lPass").value;
+  if (!email || !pass) return msg("lMsg", "Email, password rendum podunga.");
+  msg("lMsg", "Login aagudhu...", true);
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+    const profile = await loadProfile(cred.user.uid);
+    if (!profile) {
+      await signOut(auth);
+      return msg("lMsg", "Indha account-ku profile illa. Create account pannunga.");
+    }
+    if (profile.role !== S.role) {
+      await signOut(auth);
+      return msg("lMsg", `Idhu ${profile.role} account. Back poi ${profile.role} select pannunga.`);
+    }
+    S.user = cred.user; S.profile = profile;
+    updateTop();
+    $("lPass").value = "";
+    openMarks();
+  } catch (e) {
+    msg("lMsg", friendly(e));
+  }
+}
+
+async function doSignup() {
+  const name = $("sName").value.trim();
+  const email = $("sEmail").value.trim();
+  const pass = $("sPass").value, pass2 = $("sPass2").value;
+  const code = $("sCode").value.trim();
+  if (!name || !email || !pass) return msg("sMsg", "Ellam fill pannunga.");
+  if (pass.length < 6) return msg("sMsg", "Password kuraindhadhu 6 characters venum.");
+  if (pass !== pass2) return msg("sMsg", "Rendu password-um match aagala.");
+  if (S.role === "teacher" && !code) return msg("sMsg", "Teacher secret code podunga.");
+  msg("sMsg", "Account create aagudhu...", true);
+  S.signingUp = true;
+  let cred;
+  try {
+    cred = await createUserWithEmailAndPassword(auth, email, pass);
+    const data = { name, email, role: S.role };
+    if (S.role === "teacher") data.teacherCode = code;
+    await setDoc(doc(db, "users", cred.user.uid), data);
+    S.user = cred.user;
+    S.profile = { name, email, role: S.role };
+    S.signingUp = false;
+    updateTop();
+    openMarks();
+  } catch (e) {
+    S.signingUp = false;
+    if (cred && cred.user) {
+      try { await cred.user.delete(); } catch (_) { await signOut(auth); }
+      S.user = null; S.profile = null;
+      if (e.code === "permission-denied" || (e.message || "").includes("permissions")) {
+        return msg("sMsg", "Teacher secret code thappu.");
+      }
+    }
+    msg("sMsg", friendly(e));
+  }
+}
+
+/* ---------- marks ---------- */
+async function openMarks() {
+  $("marksTitle").textContent = `${EXAMS[S.exam]} – ${S.role === "teacher" ? "Marks entry" : "En marks"}`;
+  $("marksBody").innerHTML = '<p class="sub">Loading...</p>';
+  show("v-marks");
+  if (S.role === "teacher") await teacherView(); else await studentView();
+}
+
+async function studentView() {
+  const box = $("marksBody");
+  try {
+    const s = await getDoc(doc(db, "results", `${S.exam}_${S.user.uid}`));
+    if (!s.exists()) {
+      box.innerHTML = `<div class="card"><p class="sub">${esc(EXAMS[S.exam])} marks innum add pannala.</p></div>`;
+      return;
+    }
+    const r = s.data();
+    const rows = Object.entries(r.subjects || {}).map(([n, v]) =>
+      `<tr><td>${esc(n)}</td><td>${esc(v.score)} / ${esc(v.max)}</td></tr>`).join("");
+    box.innerHTML = `
+      <div class="card">
+        <table><tr><th>Subject</th><th>Mark</th></tr>${rows}</table>
+        <div class="stats">
+          <div class="stat"><b>${esc(r.total)} / ${esc(r.maxTotal)}</b><span>Total</span></div>
+          <div class="stat"><b>${esc(r.average)}</b><span>Average</span></div>
+          <div class="stat"><b>${esc(r.percent)}%</b><span>Percentage</span></div>
+          <div class="stat"><b>${esc(r.grade)}</b><span>Grade</span></div>
+          <div class="stat" style="grid-column:span 2"><b>${esc(r.rank)} / ${esc(r.classSize)}</b><span>Rank</span></div>
+        </div>
+      </div>`;
+  } catch (e) {
+    box.innerHTML = `<p class="msg err">${esc(friendly(e))}</p>`;
+  }
+}
+
+let students = [];
+
+async function teacherView() {
+  const box = $("marksBody");
+  try {
+    const us = await getDocs(query(collection(db, "users"), where("role", "==", "student")));
+    students = us.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
+  } catch (e) {
+    box.innerHTML = `<p class="msg err">${esc(friendly(e))}</p>`;
+    return;
+  }
+  if (!students.length) {
+    box.innerHTML = '<div class="card"><p class="sub">Innum yaarum student account create pannala.</p></div>';
+    return;
+  }
+  box.innerHTML = `
+    <div class="card">
+      <label>Student</label>
+      <select id="stuSel">${students.map(s => `<option value="${esc(s.uid)}">${esc(s.name)} (${esc(s.email)})</option>`).join("")}</select>
+      <label style="display:block;margin-top:10px">Subjects &amp; marks</label>
+      <div id="rows"></div>
+      <button class="alt" data-act="addRow">+ Subject add</button>
+      <div class="msg" id="tMsg"></div>
+      <button data-act="saveMarks">Save marks</button>
+    </div>
+    <div class="card"><h2 style="font-size:16px">Class results</h2><div id="board"></div></div>`;
+  $("stuSel").addEventListener("change", loadStudentRows);
+  await loadStudentRows();
+  await loadBoard();
+}
+
+function addRow(name = "", score = "", max = 100) {
+  const d = document.createElement("div");
+  d.className = "row";
+  d.innerHTML = `
+    <input class="rn" placeholder="Subject" value="${esc(name)}">
+    <input class="rs" type="number" inputmode="decimal" placeholder="Mark" value="${esc(score)}">
+    <input class="rm" type="number" inputmode="decimal" placeholder="Max" value="${esc(max)}">
+    <button class="x" data-act="delRow">✕</button>`;
+  $("rows").appendChild(d);
+}
+
+async function loadStudentRows() {
+  $("rows").innerHTML = "";
+  msg("tMsg", "");
+  const uid = $("stuSel").value;
+  try {
+    const s = await getDoc(doc(db, "results", `${S.exam}_${uid}`));
+    if (s.exists()) {
+      Object.entries(s.data().subjects || {}).forEach(([n, v]) => addRow(n, v.score, v.max));
+      return;
+    }
+  } catch (e) { /* ignore */ }
+  addRow();
+}
+
+async function saveMarks() {
+  const uid = $("stuSel").value;
+  const stu = students.find(s => s.uid === uid);
+  const subjects = {};
+  let total = 0, maxTotal = 0, n = 0;
+  for (const row of document.querySelectorAll("#rows .row")) {
+    const name = row.querySelector(".rn").value.trim();
+    const score = parseFloat(row.querySelector(".rs").value);
+    const max = parseFloat(row.querySelector(".rm").value);
+    if (!name && isNaN(score)) continue;
+    if (!name || isNaN(score) || isNaN(max) || max <= 0) return msg("tMsg", "Subject peyar, mark, max ellam sariya podunga.");
+    if (score < 0 || score > max) return msg("tMsg", `${name}: mark 0 to ${max} kulla irukanum.`);
+    if (name.includes(".") || name.includes("/")) return msg("tMsg", "Subject peyarla '.' '/' vendaam.");
+    if (subjects[name]) return msg("tMsg", `${name} rendu thadava irukku.`);
+    subjects[name] = { score, max };
+    total += score; maxTotal += max; n++;
+  }
+  if (!n) return msg("tMsg", "Kuraindhadhu oru subject venum.");
+  const percent = +(total / maxTotal * 100).toFixed(2);
+  const data = {
+    examId: S.exam, studentUid: uid, studentName: stu.name, subjects,
+    total, maxTotal, average: +(total / n).toFixed(2), percent, grade: gradeOf(percent),
+    rank: 0, classSize: 0
+  };
+  msg("tMsg", "Save aagudhu...", true);
+  try {
+    await setDoc(doc(db, "results", `${S.exam}_${uid}`), data);
+    await recomputeRanks();
+    msg("tMsg", `${stu.name} marks save aachu ✔`, true);
+    await loadBoard();
+  } catch (e) {
+    msg("tMsg", friendly(e));
+  }
+}
+
+async function recomputeRanks() {
+  const snap = await getDocs(query(collection(db, "results"), where("examId", "==", S.exam)));
+  const arr = snap.docs.map(d => ({ ref: d.ref, ...d.data() })).sort((a, b) => b.percent - a.percent);
+  const batch = writeBatch(db);
+  let rank = 0, prev = null;
+  arr.forEach((r, i) => {
+    if (r.percent !== prev) { rank = i + 1; prev = r.percent; }
+    batch.update(r.ref, { rank, classSize: arr.length });
+  });
+  await batch.commit();
+}
+
+async function loadBoard() {
+  const el = $("board");
+  try {
+    const snap = await getDocs(query(collection(db, "results"), where("examId", "==", S.exam)));
+    const arr = snap.docs.map(d => d.data()).sort((a, b) => a.rank - b.rank);
+    if (!arr.length) { el.innerHTML = '<p class="sub">Innum marks add pannala.</p>'; return; }
+    el.innerHTML = `<table><tr><th>#</th><th>Name</th><th>%</th><th>Grade</th><th></th></tr>` +
+      arr.map(r => `<tr><td>${esc(r.rank)}</td><td>${esc(r.studentName)}</td><td>${esc(r.percent)}</td><td>${esc(r.grade)}</td>
+        <td><button class="small" data-act="delResult" data-uid="${esc(r.studentUid)}">Delete</button></td></tr>`).join("") + "</table>";
+  } catch (e) {
+    el.innerHTML = `<p class="msg err">${esc(friendly(e))}</p>`;
+  }
+}
+
+async function deleteResult(uid) {
+  if (!confirm("Indha student-oda marks delete pannanuma?")) return;
+  await deleteDoc(doc(db, "results", `${S.exam}_${uid}`));
+  await recomputeRanks();
+  await loadBoard();
+  await loadStudentRows();
+}
+</script>
+</body>
+</html>
