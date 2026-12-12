@@ -2,476 +2,300 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mark Assessment</title>
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#185FA5;background:linear-gradient(160deg,#534AB7 0%,#185FA5 55%,#0F6E56 100%) fixed;color:#ffffff;min-height:100vh}
-  #top{display:none;justify-content:space-between;align-items:center;padding:10px 16px;background:rgba(0,0,0,.25);font-size:14px}
-  #top button{width:auto;padding:6px 12px;margin:0;font-size:13px;background:#ef4444;color:#fff}
-  .wrap{max-width:480px;margin:0 auto;padding:20px 16px 40px}
-  .view{display:none}
-  .view.on{display:block}
-  h1{font-size:26px;margin:24px 0 6px;text-align:center}
-  h2{font-size:19px;margin:8px 0 14px}
-  p.sub{color:#E6F1FB;text-align:center;margin:0 0 22px;font-size:14px}
-  button{display:block;width:100%;padding:14px;margin:10px 0;border:0;border-radius:14px;background:#ffffff;color:#3C3489;font-size:16px;font-weight:600}
-  button.alt{background:rgba(255,255,255,.18);color:#ffffff;border:1px solid rgba(255,255,255,.5)}
-  button.link{background:none;border:0;color:#E6F1FB;font-weight:500;font-size:14px;padding:8px}
-  button.big{padding:20px;font-size:18px;background:#ffffff;color:#3C3489;border:0}
-  button.big.alt{color:#0C447C;background:#ffffff;border:0}
-  input,select{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:0;background:#ffffff;color:#2C2C2A;font-size:16px}
-  label{font-size:13px;color:#E6F1FB}
-  .card{background:#ffffff;color:#2C2C2A;border-radius:16px;padding:16px;margin:12px 0}
-  .card label{color:#5F5E5A}
-  .card input,.card select{background:#F1EFE8;border:1px solid #D3D1C7}
-  .card button{background:#534AB7;color:#ffffff}
-  .card button.alt{background:#EEEDFE;color:#3C3489;border:0}
-  .card p.sub{color:#5F5E5A}
-  .msg{min-height:20px;font-size:14px;margin:6px 0;text-align:center}
-  .err{color:#FFD1D1;font-weight:500}.ok{color:#C0F5DD;font-weight:500}
-  .card .err{color:#A32D2D}.card .ok{color:#0F6E56}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{padding:8px 4px;text-align:left;border-bottom:1px solid #D3D1C7}
-  th{color:#5F5E5A;font-weight:500}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-  .stat{background:#EEEDFE;border-radius:12px;padding:12px;text-align:center}
-  .stat b{display:block;font-size:22px;color:#3C3489}
-  .stat span{font-size:12px;color:#5F5E5A}
-  .row{display:grid;grid-template-columns:2fr 1fr 1fr 34px;gap:6px;align-items:center}
-  .row input{margin:3px 0;padding:10px}
-  .card .row .x{width:34px;padding:8px 0;margin:0;background:#D3D1C7;color:#2C2C2A;font-size:14px}
-  .card .small{width:auto;display:inline-block;padding:6px 10px;margin:0;font-size:12px;background:#EEEDFE;color:#3C3489}
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body{background:#eef4ff;color:#12305c;min-height:100vh}
+header{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;flex:1}
+.back,.out{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:15px}
+main{padding:16px;max-width:520px;margin:0 auto}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(29,78,216,.12)}
+.btn{display:block;width:100%;background:#2563eb;color:#fff;border:0;border-radius:12px;padding:15px;font-size:17px;margin-bottom:12px}
+.btn.alt{background:#fff;color:#2563eb;border:2px solid #2563eb}
+.btn.red{background:#dc2626}
+.btn.sm{padding:9px 12px;font-size:14px;margin:0;width:auto}
+input,select{width:100%;padding:12px;border:1.5px solid #bfdbfe;border-radius:10px;font-size:16px;margin-bottom:10px;background:#fff;color:#12305c}
+label{font-size:13px;color:#4b6a9b;display:block;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid .btn{margin:0}
+.big{text-align:center;padding:26px 16px}
+.big h2{font-size:42px;color:#2563eb;margin:8px 0}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.row .nm{flex:1;font-size:15px}
+.row .nm small,.nm small{display:block;color:#6b86b3}
+.row input{width:90px;margin:0}
+.link{color:#2563eb;text-align:center;margin-top:8px;text-decoration:underline;font-size:15px}
+.muted{color:#6b86b3;font-size:14px;text-align:center;margin:8px 0}
+.pin{font-weight:700;color:#1d4ed8;letter-spacing:1px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#12305c;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;max-width:90%;text-align:center;z-index:9}
+#toast.show{opacity:1}
 </style>
 </head>
 <body>
-
-<div id="top"><span id="who"></span><button id="logoutBtn">Logout</button></div>
-
-<div class="wrap">
-
-  <!-- HOME -->
-  <div class="view on" id="v-home">
-    <h1>📚 Mark Assessment</h1>
-    <p class="sub">Neenga yaaru?</p>
-    <button class="big" data-act="role" data-v="student">🎓 Student</button>
-    <button class="big alt" data-act="role" data-v="teacher">👨‍🏫 Teacher</button>
-  </div>
-
-  <!-- EXAM -->
-  <div class="view" id="v-exam">
-    <h2>Exam select pannunga</h2>
-    <button class="big" data-act="exam" data-v="classTest">📝 Class Test</button>
-    <button class="big" data-act="exam" data-v="cat">🧪 CAT</button>
-    <button class="big" data-act="exam" data-v="semester">🎯 Semester</button>
-    <button class="big" data-act="exam" data-v="assignment">📄 Assignment</button>
-    <button class="link" data-act="goHome">← Back</button>
-  </div>
-
-  <!-- LOGIN -->
-  <div class="view" id="v-login">
-    <h2 id="loginTitle">Login</h2>
-    <label>Email</label>
-    <input id="lEmail" type="email" placeholder="you@gmail.com" autocomplete="email">
-    <label>Password</label>
-    <input id="lPass" type="password" placeholder="Password" autocomplete="current-password">
-    <div class="msg" id="lMsg"></div>
-    <button data-act="login">Login</button>
-    <button class="alt" data-act="toSignup">Create account</button>
-    <button class="link" data-act="toExam">← Back</button>
-  </div>
-
-  <!-- SIGNUP -->
-  <div class="view" id="v-signup">
-    <h2>Create account</h2>
-    <label>Full name</label>
-    <input id="sName" placeholder="Peyar">
-    <label>Email</label>
-    <input id="sEmail" type="email" placeholder="you@gmail.com" autocomplete="email">
-    <label>Password (min 6 characters)</label>
-    <input id="sPass" type="password" placeholder="Password" autocomplete="new-password">
-    <label>Confirm password</label>
-    <input id="sPass2" type="password" placeholder="Confirm password" autocomplete="new-password">
-    <div id="codeBox" style="display:none">
-      <label>Teacher secret code</label>
-      <input id="sCode" placeholder="Teacher secret code">
-    </div>
-    <div class="msg" id="sMsg"></div>
-    <button data-act="signup">Create account</button>
-    <button class="link" data-act="toLogin">← Already account irukku? Login</button>
-  </div>
-
-  <!-- MARKS -->
-  <div class="view" id="v-marks">
-    <h2 id="marksTitle"></h2>
-    <div id="marksBody"></div>
-    <button class="link" data-act="toExam">← Vera exam paaka</button>
-  </div>
-
-</div>
+<div id="app"></div>
+<div id="toast"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, writeBatch }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+/* ====== PASTE YOUR FIREBASE CONFIG HERE ====== */
 const firebaseConfig = {
-  apiKey: "AIzaSyCkaA29J2RaCYk6VV83vtroAGPkqB45KEA",
-  authDomain: "mark-assessment-v2.firebaseapp.com",
-  projectId: "mark-assessment-v2",
-  storageBucket: "mark-assessment-v2.firebasestorage.app",
-  messagingSenderId: "1001581566045",
-  appId: "1:1001581566045:web:50dd0b654fe37e0b5dd5b4",
-  measurementId: "G-2D79XLBLX6"
+  apiKey: "AIzaSyDGxO79XEib8a1HcMMpmXfAoXd2szsJcOY",
+  authDomain: "student-mark-assessment-38822.firebaseapp.com",
+  projectId: "student-mark-assessment-38822",
+  storageBucket: "student-mark-assessment-38822.firebasestorage.app",
+  messagingSenderId: "263193381274",
+  appId: "1:263193381274:web:69c91482d312adde4a9223"
 };
+/* ============================================= */
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const EXAMS = { classTest: "Class Test", cat: "CAT", semester: "Semester", assignment: "Assignment" };
-const S = { role: null, exam: null, user: null, profile: null, signingUp: false };
+const TYPES = [
+  { id: 'cat', name: 'CAT', n: 4, label: i => `CAT-${i}` },
+  { id: 'sem', name: 'Semester', n: 2, label: i => `Semester ${i}` },
+  { id: 'ct',  name: 'Class Test', n: 4, label: i => `Class Test ${i}` },
+  { id: 'asg', name: 'Assignment', n: 10, label: i => `Assignment ${i}` }
+];
 
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const S = { role: null, year: null, type: null, n: null, student: null };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const keyOf = () => `y${S.year}_${S.type.id}${S.n}`;
+const normRoll = r => r.trim().toUpperCase();
+const newPin = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
 
-function show(id) {
-  document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
-  $(id).classList.add("on");
-  window.scrollTo(0, 0);
+function toast(m, ms = 3000) {
+  const t = $('#toast'); t.textContent = m; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms);
 }
-function msg(id, text, ok) {
-  const el = $(id);
-  el.textContent = text || "";
-  el.className = "msg " + (ok ? "ok" : "err");
+function errMsg(e) {
+  const c = e.code || '';
+  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Wrong email or password';
+  if (c.includes('email-already-in-use')) return 'This email already has an account';
+  if (c.includes('weak-password')) return 'Password must be at least 6 characters';
+  if (c.includes('invalid-email')) return 'Email is not valid';
+  if (c.includes('operation-not-allowed')) return 'Enable this sign-in method in Firebase';
+  if (c.includes('permission-denied')) return 'Not allowed';
+  if (c.includes('network')) return 'No internet';
+  return e.message || 'Something went wrong';
 }
-function friendly(e) {
-  const c = e.code || "";
-  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "Email illa password thappu.";
-  if (c.includes("email-already-in-use")) return "Indha email already use-la irukku. Login pannunga.";
-  if (c.includes("weak-password")) return "Password kuraindhadhu 6 characters venum.";
-  if (c.includes("invalid-email")) return "Email format sariya illa.";
-  if (c.includes("network")) return "Internet check pannunga.";
-  if (c.includes("too-many-requests")) return "Romba attempts. Konjam neram aprom try pannunga.";
-  return e.message || "Edho thappu nadandhuduchu.";
+function shell(title, back, body, showOut) {
+  $('#app').innerHTML = `<header>${back ? `<button class="back" onclick="${back}">‹ Back</button>` : ''}<h1>${esc(title)}</h1>${showOut ? '<button class="out" onclick="go.logout()">Logout</button>' : ''}</header><main>${body}</main>`;
 }
-function updateTop() {
-  if (S.user && S.profile) {
-    $("top").style.display = "flex";
-    $("who").textContent = `${S.profile.name} (${S.profile.role})`;
-  } else {
-    $("top").style.display = "none";
-  }
-}
-async function loadProfile(uid) {
-  try {
-    const s = await getDoc(doc(db, "users", uid));
-    return s.exists() ? s.data() : null;
-  } catch (e) { return null; }
-}
+const loading = (t = 'Loading') => shell(t, '', '<p class="muted">Please wait…</p>');
+const byRoll = (a, b) => a.roll.localeCompare(b.roll, undefined, { numeric: true });
 
-/* ---------- grade / helpers ---------- */
-function gradeOf(p) {
-  if (p >= 90) return "A+";
-  if (p >= 80) return "A";
-  if (p >= 70) return "B";
-  if (p >= 60) return "C";
-  if (p >= 50) return "D";
-  if (p >= 40) return "E";
-  return "F";
-}
+const go = {
+  home() {
+    S.role = null;
+    shell('Mark Assessment', '', `
+      <div class="card big"><div style="font-size:46px">🎓</div><h3>Welcome</h3><p class="muted">Choose who you are</p></div>
+      <button class="btn" onclick="go.tLogin()">👩‍🏫 Teacher</button>
+      <button class="btn alt" onclick="go.sLogin()">🧑‍🎓 Student</button>`);
+  },
 
-/* ---------- auth state ---------- */
-onAuthStateChanged(auth, async u => {
-  if (S.signingUp) return;
-  S.user = u;
-  S.profile = u ? await loadProfile(u.uid) : null;
-  updateTop();
-});
-
-/* ---------- click routing ---------- */
-document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-act]");
-  if (!t) return;
-  const act = t.dataset.act, v = t.dataset.v;
-  try {
-    if (act === "role") {
-      S.role = v;
-      show("v-exam");
-    } else if (act === "goHome") {
-      show("v-home");
-    } else if (act === "exam") {
-      S.exam = v;
-      if (S.user && S.profile) {
-        if (S.profile.role !== S.role) {
-          alert(`Neenga ${S.profile.role} account-la login aagi irukeenga. Logout pannitu mela ${S.role} select pannunga.`);
-          return;
-        }
-        openMarks();
-      } else {
-        openLogin();
-      }
-    } else if (act === "toExam") {
-      show("v-exam");
-    } else if (act === "toSignup") {
-      $("codeBox").style.display = S.role === "teacher" ? "block" : "none";
-      msg("sMsg", "");
-      show("v-signup");
-    } else if (act === "toLogin") {
-      openLogin();
-    } else if (act === "login") {
-      await doLogin();
-    } else if (act === "signup") {
-      await doSignup();
-    } else if (act === "addRow") {
-      addRow();
-    } else if (act === "delRow") {
-      t.closest(".row").remove();
-    } else if (act === "saveMarks") {
-      await saveMarks();
-    } else if (act === "delResult") {
-      await deleteResult(t.dataset.uid);
-    }
-  } catch (err) {
-    console.error(err);
-    alert(friendly(err));
-  }
-});
-
-$("logoutBtn").addEventListener("click", async () => {
-  await signOut(auth);
-  S.user = null; S.profile = null; S.exam = null; S.role = null;
-  updateTop();
-  show("v-home");
-});
-
-/* ---------- login / signup ---------- */
-function openLogin() {
-  $("loginTitle").textContent = `${S.role === "teacher" ? "Teacher" : "Student"} Login – ${EXAMS[S.exam]}`;
-  msg("lMsg", "");
-  show("v-login");
-}
-
-async function doLogin() {
-  const email = $("lEmail").value.trim(), pass = $("lPass").value;
-  if (!email || !pass) return msg("lMsg", "Email, password rendum podunga.");
-  msg("lMsg", "Login aagudhu...", true);
-  try {
-    const cred = await signInWithEmailAndPassword(auth, email, pass);
-    const profile = await loadProfile(cred.user.uid);
-    if (!profile) {
-      await signOut(auth);
-      return msg("lMsg", "Indha account-ku profile illa. Create account pannunga.");
-    }
-    if (profile.role !== S.role) {
-      await signOut(auth);
-      return msg("lMsg", `Idhu ${profile.role} account. Back poi ${profile.role} select pannunga.`);
-    }
-    S.user = cred.user; S.profile = profile;
-    updateTop();
-    $("lPass").value = "";
-    openMarks();
-  } catch (e) {
-    msg("lMsg", friendly(e));
-  }
-}
-
-async function doSignup() {
-  const name = $("sName").value.trim();
-  const email = $("sEmail").value.trim();
-  const pass = $("sPass").value, pass2 = $("sPass2").value;
-  const code = $("sCode").value.trim();
-  if (!name || !email || !pass) return msg("sMsg", "Ellam fill pannunga.");
-  if (pass.length < 6) return msg("sMsg", "Password kuraindhadhu 6 characters venum.");
-  if (pass !== pass2) return msg("sMsg", "Rendu password-um match aagala.");
-  if (S.role === "teacher" && !code) return msg("sMsg", "Teacher secret code podunga.");
-  msg("sMsg", "Account create aagudhu...", true);
-  S.signingUp = true;
-  let cred;
-  try {
-    cred = await createUserWithEmailAndPassword(auth, email, pass);
-    const data = { name, email, role: S.role };
-    if (S.role === "teacher") data.teacherCode = code;
-    await setDoc(doc(db, "users", cred.user.uid), data);
-    S.user = cred.user;
-    S.profile = { name, email, role: S.role };
-    S.signingUp = false;
-    updateTop();
-    openMarks();
-  } catch (e) {
-    S.signingUp = false;
-    if (cred && cred.user) {
-      try { await cred.user.delete(); } catch (_) { await signOut(auth); }
-      S.user = null; S.profile = null;
-      if (e.code === "permission-denied" || (e.message || "").includes("permissions")) {
-        return msg("sMsg", "Teacher secret code thappu.");
-      }
-    }
-    msg("sMsg", friendly(e));
-  }
-}
-
-/* ---------- marks ---------- */
-async function openMarks() {
-  $("marksTitle").textContent = `${EXAMS[S.exam]} – ${S.role === "teacher" ? "Marks entry" : "En marks"}`;
-  $("marksBody").innerHTML = '<p class="sub">Loading...</p>';
-  show("v-marks");
-  if (S.role === "teacher") await teacherView(); else await studentView();
-}
-
-async function studentView() {
-  const box = $("marksBody");
-  try {
-    const s = await getDoc(doc(db, "results", `${S.exam}_${S.user.uid}`));
-    if (!s.exists()) {
-      box.innerHTML = `<div class="card"><p class="sub">${esc(EXAMS[S.exam])} marks innum add pannala.</p></div>`;
-      return;
-    }
-    const r = s.data();
-    const rows = Object.entries(r.subjects || {}).map(([n, v]) =>
-      `<tr><td>${esc(n)}</td><td>${esc(v.score)} / ${esc(v.max)}</td></tr>`).join("");
-    box.innerHTML = `
+  /* ---------- Teacher auth ---------- */
+  tLogin() {
+    shell('Teacher Login', 'go.home()', `
       <div class="card">
-        <table><tr><th>Subject</th><th>Mark</th></tr>${rows}</table>
-        <div class="stats">
-          <div class="stat"><b>${esc(r.total)} / ${esc(r.maxTotal)}</b><span>Total</span></div>
-          <div class="stat"><b>${esc(r.average)}</b><span>Average</span></div>
-          <div class="stat"><b>${esc(r.percent)}%</b><span>Percentage</span></div>
-          <div class="stat"><b>${esc(r.grade)}</b><span>Grade</span></div>
-          <div class="stat" style="grid-column:span 2"><b>${esc(r.rank)} / ${esc(r.classSize)}</b><span>Rank</span></div>
-        </div>
-      </div>`;
-  } catch (e) {
-    box.innerHTML = `<p class="msg err">${esc(friendly(e))}</p>`;
-  }
-}
+        <label>Email</label><input id="em" type="email" autocomplete="username">
+        <label>Password</label><input id="pw" type="password" autocomplete="current-password">
+        <button class="btn" onclick="go.doTLogin()">Login</button>
+        <div class="link" onclick="go.tSignup()">New teacher? Create account</div>
+      </div>`);
+  },
+  async doTLogin() {
+    const e = $('#em').value.trim(), p = $('#pw').value;
+    if (!e || !p) return toast('Enter email and password');
+    try {
+      await signOut(auth);
+      const c = await signInWithEmailAndPassword(auth, e, p);
+      const t = await getDoc(doc(db, 'teachers', c.user.uid));
+      if (!t.exists()) { await signOut(auth); return toast('This is not a teacher account'); }
+      S.role = 'teacher'; go.years();
+    } catch (err) { toast(errMsg(err)); }
+  },
+  tSignup() {
+    shell('Create Teacher Account', 'go.tLogin()', `
+      <div class="card">
+        <label>Email</label><input id="em" type="email">
+        <label>Password (min 6)</label><input id="pw" type="password">
+        <label>Teacher secret code</label><input id="cd" type="password">
+        <button class="btn" onclick="go.doSignup()">Create Account</button>
+      </div>`);
+  },
+  async doSignup() {
+    const e = $('#em').value.trim(), p = $('#pw').value, code = $('#cd').value.trim();
+    if (!e || !p || !code) return toast('Fill all fields');
+    try {
+      await signOut(auth);
+      const c = await createUserWithEmailAndPassword(auth, e, p);
+      try { await setDoc(doc(db, 'teachers', c.user.uid), { email: e, code }); }
+      catch (x) { await deleteUser(c.user); return toast('Wrong teacher secret code'); }
+      S.role = 'teacher'; toast('Account created'); go.years();
+    } catch (err) { toast(errMsg(err)); }
+  },
 
-let students = [];
+  /* ---------- Student auth (roll number + PIN) ---------- */
+  sLogin() {
+    shell('Student Login', 'go.home()', `
+      <div class="card">
+        <label>Roll number</label><input id="rn" autocapitalize="characters" autocomplete="off">
+        <label>PIN (6 digits, given by your teacher)</label><input id="pn" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+        <button class="btn" onclick="go.doSLogin()">View My Marks</button>
+      </div>`);
+  },
+  async doSLogin() {
+    const r = normRoll($('#rn').value), p = $('#pn').value.trim();
+    if (!r || r.includes('/') || !/^\d{6}$/.test(p)) return toast('Enter roll number and 6-digit PIN');
+    try {
+      await signOut(auth);
+      const c = await signInAnonymously(auth);
+      try { await setDoc(doc(db, 'logins', c.user.uid), { roll: r, pin: p }); }
+      catch (x) { await signOut(auth); return toast('Wrong roll number or PIN'); }
+      const d = await getDoc(doc(db, 'students', r));
+      if (!d.exists()) { await signOut(auth); return toast('Wrong roll number or PIN'); }
+      S.role = 'student'; S.student = r; S.sname = d.data().name; go.years();
+    } catch (err) { toast(errMsg(err)); }
+  },
+  async logout() {
+    try { if (S.role === 'student' && auth.currentUser) await deleteDoc(doc(db, 'logins', auth.currentUser.uid)); } catch (e) {}
+    try { await signOut(auth); } catch (e) {}
+    S.student = null; go.home();
+  },
 
-async function teacherView() {
-  const box = $("marksBody");
-  try {
-    const us = await getDocs(query(collection(db, "users"), where("role", "==", "student")));
-    students = us.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
-  } catch (e) {
-    box.innerHTML = `<p class="msg err">${esc(friendly(e))}</p>`;
-    return;
-  }
-  if (!students.length) {
-    box.innerHTML = '<div class="card"><p class="sub">Innum yaarum student account create pannala.</p></div>';
-    return;
-  }
-  box.innerHTML = `
-    <div class="card">
-      <label>Student</label>
-      <select id="stuSel">${students.map(s => `<option value="${esc(s.uid)}">${esc(s.name)} (${esc(s.email)})</option>`).join("")}</select>
-      <label style="display:block;margin-top:10px">Subjects &amp; marks</label>
-      <div id="rows"></div>
-      <button class="alt" data-act="addRow">+ Subject add</button>
-      <div class="msg" id="tMsg"></div>
-      <button data-act="saveMarks">Save marks</button>
-    </div>
-    <div class="card"><h2 style="font-size:16px">Class results</h2><div id="board"></div></div>`;
-  $("stuSel").addEventListener("change", loadStudentRows);
-  await loadStudentRows();
-  await loadBoard();
-}
+  /* ---------- Navigation ---------- */
+  years() {
+    let body = '<div class="grid">' + [1, 2, 3, 4].map(y => `<button class="btn" onclick="go.types(${y})">${y} Year</button>`).join('') + '</div>';
+    if (S.role === 'teacher') body += '<br><button class="btn alt" onclick="go.manage()">👥 Manage Students</button>';
+    shell(S.role === 'teacher' ? 'Select Year' : `Hi, ${S.sname || S.student}`, '', body, true);
+  },
+  types(y) {
+    if (y) S.year = y;
+    shell(`${S.year} Year`, 'go.years()', TYPES.map(t => `<button class="btn" onclick="go.items('${t.id}')">${t.name}</button>`).join(''), true);
+  },
+  items(tid) {
+    if (tid) S.type = TYPES.find(t => t.id === tid);
+    let b = '<div class="grid">';
+    for (let i = 1; i <= S.type.n; i++) b += `<button class="btn" onclick="go.open(${i})">${S.type.label(i)}</button>`;
+    shell(`${S.year} Year · ${S.type.name}`, 'go.types()', b + '</div>', true);
+  },
+  open(i) { S.n = i; S.role === 'teacher' ? go.markT() : go.markS(); },
 
-function addRow(name = "", score = "", max = 100) {
-  const d = document.createElement("div");
-  d.className = "row";
-  d.innerHTML = `
-    <input class="rn" placeholder="Subject" value="${esc(name)}">
-    <input class="rs" type="number" inputmode="decimal" placeholder="Mark" value="${esc(score)}">
-    <input class="rm" type="number" inputmode="decimal" placeholder="Max" value="${esc(max)}">
-    <button class="x" data-act="delRow">✕</button>`;
-  $("rows").appendChild(d);
-}
+  /* ---------- Student: view mark ---------- */
+  async markS() {
+    loading(S.type.label(S.n));
+    try {
+      const [sd, ed] = await Promise.all([getDoc(doc(db, 'students', S.student)), getDoc(doc(db, 'exams', keyOf()))]);
+      const s = sd.data() || {}; const max = ed.exists() ? ed.data().max : 100;
+      const m = (s.marks || {})[keyOf()];
+      const body = `<div class="card big"><p class="muted">${esc(s.name)} · ${esc(S.student)}</p>` +
+        (m === undefined ? '<h3 style="margin:18px 0">Marks not updated yet</h3>' :
+          `<h2>${m} / ${max}</h2><p class="muted">${Math.round(m / max * 1000) / 10}%</p>`) + '</div>';
+      shell(`${S.type.label(S.n)} · ${S.year} Year`, 'go.items()', body, true);
+    } catch (err) { toast(errMsg(err)); go.items(); }
+  },
 
-async function loadStudentRows() {
-  $("rows").innerHTML = "";
-  msg("tMsg", "");
-  const uid = $("stuSel").value;
-  try {
-    const s = await getDoc(doc(db, "results", `${S.exam}_${uid}`));
-    if (s.exists()) {
-      Object.entries(s.data().subjects || {}).forEach(([n, v]) => addRow(n, v.score, v.max));
-      return;
+  /* ---------- Teacher: update marks ---------- */
+  async markT() {
+    loading(S.type.label(S.n));
+    try {
+      const snap = await getDocs(query(collection(db, 'students'), where('year', '==', S.year)));
+      const ed = await getDoc(doc(db, 'exams', keyOf()));
+      const max = ed.exists() ? ed.data().max : 100;
+      const list = snap.docs.map(d => d.data()).sort(byRoll);
+      let body = `<div class="card"><label>Out of (max marks)</label><input id="mx" type="number" min="1" value="${max}"></div>`;
+      if (!list.length) body += `<p class="muted">No students in ${S.year} Year. Add them from Manage Students.</p>`;
+      else body += '<div class="card">' + list.map(s => {
+        const v = (s.marks || {})[keyOf()];
+        return `<div class="row"><div class="nm">${esc(s.name)}<small>${esc(s.roll)}</small></div><input type="number" step="any" min="0" data-roll="${esc(s.roll)}" value="${v ?? ''}"></div>`;
+      }).join('') + '</div><button class="btn" onclick="go.saveMarks()">💾 Save Marks</button>';
+      shell(`${S.type.label(S.n)} · ${S.year} Year`, 'go.items()', body, true);
+    } catch (err) { toast(errMsg(err)); go.items(); }
+  },
+  async saveMarks() {
+    const max = Number($('#mx').value);
+    if (!(max > 0)) return toast('Enter valid max marks');
+    const batch = writeBatch(db);
+    for (const i of document.querySelectorAll('input[data-roll]')) {
+      const ref = doc(db, 'students', i.dataset.roll);
+      if (i.value === '') { batch.update(ref, { [`marks.${keyOf()}`]: deleteField() }); continue; }
+      const v = Number(i.value);
+      if (v < 0 || v > max) return toast(`Mark for ${i.dataset.roll} must be 0 to ${max}`);
+      batch.update(ref, { [`marks.${keyOf()}`]: v });
     }
-  } catch (e) { /* ignore */ }
-  addRow();
-}
+    batch.set(doc(db, 'exams', keyOf()), { max });
+    try { await batch.commit(); toast('Marks saved ✔'); } catch (err) { toast(errMsg(err)); }
+  },
 
-async function saveMarks() {
-  const uid = $("stuSel").value;
-  const stu = students.find(s => s.uid === uid);
-  const subjects = {};
-  let total = 0, maxTotal = 0, n = 0;
-  for (const row of document.querySelectorAll("#rows .row")) {
-    const name = row.querySelector(".rn").value.trim();
-    const score = parseFloat(row.querySelector(".rs").value);
-    const max = parseFloat(row.querySelector(".rm").value);
-    if (!name && isNaN(score)) continue;
-    if (!name || isNaN(score) || isNaN(max) || max <= 0) return msg("tMsg", "Subject peyar, mark, max ellam sariya podunga.");
-    if (score < 0 || score > max) return msg("tMsg", `${name}: mark 0 to ${max} kulla irukanum.`);
-    if (name.includes(".") || name.includes("/")) return msg("tMsg", "Subject peyarla '.' '/' vendaam.");
-    if (subjects[name]) return msg("tMsg", `${name} rendu thadava irukku.`);
-    subjects[name] = { score, max };
-    total += score; maxTotal += max; n++;
+  /* ---------- Teacher: manage students + PINs ---------- */
+  async manage() {
+    loading('Manage Students');
+    try {
+      const [ss, ps] = await Promise.all([getDocs(collection(db, 'students')), getDocs(collection(db, 'pins'))]);
+      const pins = {}; ps.forEach(d => pins[d.id] = d.data().pin);
+      const list = ss.docs.map(d => d.data()).sort((a, b) => a.year - b.year || byRoll(a, b));
+      const opts = sel => [1, 2, 3, 4].map(y => `<option value="${y}" ${y === sel ? 'selected' : ''}>${y} Year</option>`).join('');
+      let body = `<div class="card"><label>Roll number</label><input id="nr"><label>Name</label><input id="nn"><label>Year</label><select id="ny">${opts(1)}</select><button class="btn" onclick="go.addStudent()">➕ Add Student (PIN auto)</button></div>`;
+      body += list.length ? list.map(s => `
+        <div class="card" style="padding:12px">
+          <div class="nm"><b>${esc(s.name)}</b><small>${esc(s.roll)} · PIN: ${pins[s.roll] ? `<span class="pin">${esc(pins[s.roll])}</span>` : 'not set'}</small></div>
+          <div class="row" style="margin:10px 0 0">
+            <select style="flex:1;margin:0" data-r="${esc(s.roll)}" onchange="go.setYear(this.dataset.r,this.value)">${opts(s.year)}</select>
+            <button class="btn alt sm" data-r="${esc(s.roll)}" onclick="go.resetPin(this.dataset.r)">🔑 New PIN</button>
+            <button class="btn red sm" data-r="${esc(s.roll)}" onclick="go.del(this.dataset.r)">✕</button>
+          </div>
+        </div>`).join('') : '<p class="muted">No students yet</p>';
+      shell('Manage Students', 'go.years()', body, true);
+    } catch (err) { toast(errMsg(err)); go.years(); }
+  },
+  async addStudent() {
+    const r = normRoll($('#nr').value), n = $('#nn').value.trim(), y = Number($('#ny').value);
+    if (!r || !n || r.includes('/')) return toast('Enter roll number and name');
+    try {
+      const ref = doc(db, 'students', r);
+      if ((await getDoc(ref)).exists()) return toast('This roll number already exists');
+      const pin = newPin();
+      const b = writeBatch(db);
+      b.set(ref, { roll: r, name: n, year: y, marks: {} });
+      b.set(doc(db, 'pins', r), { pin });
+      await b.commit();
+      await go.manage();
+      toast(`Student added. PIN: ${pin}`, 7000);
+    } catch (err) { toast(errMsg(err)); }
+  },
+  async resetPin(r) {
+    try {
+      const pin = newPin();
+      await setDoc(doc(db, 'pins', r), { pin });
+      await go.manage();
+      toast(`New PIN for ${r}: ${pin}`, 7000);
+    } catch (err) { toast(errMsg(err)); }
+  },
+  async setYear(r, y) {
+    try { await setDoc(doc(db, 'students', r), { year: Number(y) }, { merge: true }); toast('Year updated'); } catch (err) { toast(errMsg(err)); }
+  },
+  async del(r) {
+    if (!confirm(`Delete ${r} and all marks?`)) return;
+    try {
+      const b = writeBatch(db);
+      b.delete(doc(db, 'students', r));
+      b.delete(doc(db, 'pins', r));
+      await b.commit();
+      toast('Deleted'); go.manage();
+    } catch (err) { toast(errMsg(err)); }
   }
-  if (!n) return msg("tMsg", "Kuraindhadhu oru subject venum.");
-  const percent = +(total / maxTotal * 100).toFixed(2);
-  const data = {
-    examId: S.exam, studentUid: uid, studentName: stu.name, subjects,
-    total, maxTotal, average: +(total / n).toFixed(2), percent, grade: gradeOf(percent),
-    rank: 0, classSize: 0
-  };
-  msg("tMsg", "Save aagudhu...", true);
-  try {
-    await setDoc(doc(db, "results", `${S.exam}_${uid}`), data);
-    await recomputeRanks();
-    msg("tMsg", `${stu.name} marks save aachu ✔`, true);
-    await loadBoard();
-  } catch (e) {
-    msg("tMsg", friendly(e));
-  }
-}
+};
 
-async function recomputeRanks() {
-  const snap = await getDocs(query(collection(db, "results"), where("examId", "==", S.exam)));
-  const arr = snap.docs.map(d => ({ ref: d.ref, ...d.data() })).sort((a, b) => b.percent - a.percent);
-  const batch = writeBatch(db);
-  let rank = 0, prev = null;
-  arr.forEach((r, i) => {
-    if (r.percent !== prev) { rank = i + 1; prev = r.percent; }
-    batch.update(r.ref, { rank, classSize: arr.length });
-  });
-  await batch.commit();
-}
-
-async function loadBoard() {
-  const el = $("board");
-  try {
-    const snap = await getDocs(query(collection(db, "results"), where("examId", "==", S.exam)));
-    const arr = snap.docs.map(d => d.data()).sort((a, b) => a.rank - b.rank);
-    if (!arr.length) { el.innerHTML = '<p class="sub">Innum marks add pannala.</p>'; return; }
-    el.innerHTML = `<table><tr><th>#</th><th>Name</th><th>%</th><th>Grade</th><th></th></tr>` +
-      arr.map(r => `<tr><td>${esc(r.rank)}</td><td>${esc(r.studentName)}</td><td>${esc(r.percent)}</td><td>${esc(r.grade)}</td>
-        <td><button class="small" data-act="delResult" data-uid="${esc(r.studentUid)}">Delete</button></td></tr>`).join("") + "</table>";
-  } catch (e) {
-    el.innerHTML = `<p class="msg err">${esc(friendly(e))}</p>`;
-  }
-}
-
-async function deleteResult(uid) {
-  if (!confirm("Indha student-oda marks delete pannanuma?")) return;
-  await deleteDoc(doc(db, "results", `${S.exam}_${uid}`));
-  await recomputeRanks();
-  await loadBoard();
-  await loadStudentRows();
-}
+window.go = go;
+go.home();
 </script>
 </body>
 </html>
