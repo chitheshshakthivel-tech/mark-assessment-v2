@@ -127,7 +127,7 @@ const go = {
       <div class="card">
         <label>Email</label><input id="em" type="email">
         <label>Password (min 6)</label><input id="pw" type="password">
-        <label>Teacher secret code</label><input id="cd" type="password">
+        <label>Teacher secret code</label><input id="cd" type="text" autocomplete="off" autocapitalize="off" inputmode="numeric">
         <button class="btn" onclick="go.doSignup()">Create Account</button>
       </div>`);
   },
@@ -138,7 +138,11 @@ const go = {
       await signOut(auth);
       const c = await createUserWithEmailAndPassword(auth, e, p);
       try { await setDoc(doc(db, 'teachers', c.user.uid), { email: e, code }); }
-      catch (x) { await deleteUser(c.user); return toast('Wrong teacher secret code'); }
+      catch (x) {
+        await deleteUser(c.user);
+        const denied = (x.code || '').includes('permission-denied');
+        return toast(denied ? 'Wrong secret code, or Firestore rules not published (' + code.length + ' chars typed)' : 'Error: ' + (x.code || x.message), 6000);
+      }
       S.role = 'teacher'; toast('Account created'); go.years();
     } catch (err) { toast(errMsg(err)); }
   },
