@@ -40,7 +40,7 @@ label{font-size:13px;color:#4b6a9b;display:block;margin-bottom:4px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs, writeBatch, deleteField, addDoc, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ====== PASTE YOUR FIREBASE CONFIG HERE ====== */
 const firebaseConfig = {
@@ -119,8 +119,11 @@ const go = {
       const c = await signInWithEmailAndPassword(auth, e, p);
       const t = await getDoc(doc(db, 'teachers', c.user.uid));
       if (!t.exists()) { await signOut(auth); return toast('This is not a teacher account'); }
-      S.role = 'teacher'; go.years();
+      S.role = 'teacher'; go.log('teacher', e); go.years();
     } catch (err) { toast(errMsg(err)); }
+  },
+  async log(type, who) {
+    try { await addDoc(collection(db, 'loginLog'), { type, who, at: serverTimestamp() }); } catch (e) {}
   },
   tSignup() {
     shell('Create Teacher Account', 'go.tLogin()', `
@@ -166,7 +169,7 @@ const go = {
       catch (x) { await signOut(auth); return toast('Wrong roll number or PIN'); }
       const d = await getDoc(doc(db, 'students', r));
       if (!d.exists()) { await signOut(auth); return toast('Wrong roll number or PIN'); }
-      S.role = 'student'; S.student = r; S.sname = d.data().name; go.years();
+      S.role = 'student'; S.student = r; S.sname = d.data().name; go.log('student', r); go.years();
     } catch (err) { toast(errMsg(err)); }
   },
   async logout() {
@@ -178,7 +181,7 @@ const go = {
   /* ---------- Navigation ---------- */
   years() {
     let body = '<div class="grid">' + [1, 2, 3, 4].map(y => `<button class="btn" onclick="go.types(${y})">${y} Year</button>`).join('') + '</div>';
-    if (S.role === 'teacher') body += '<br><button class="btn alt" onclick="go.manage()">👥 Manage Students</button>';
+    if (S.role === 'teacher') body += '<br><button class="btn alt" onclick="go.manage()">👥 Manage Students</button><br><button class="btn alt" onclick="go.history()">🕘 Login History</button>';
     shell(S.role === 'teacher' ? 'Select Year' : `Hi, ${S.sname || S.student}`, '', body, true);
   },
   types(y) {
@@ -193,50 +196,127 @@ const go = {
   },
   open(i) { S.n = i; S.role === 'teacher' ? go.markT() : go.markS(); },
 
-  /* ---------- Student: view mark ---------- */
+  /* ---------- Student: view marks, grade, rank ---------- */
   async markS() {
     loading(S.type.label(S.n));
     try {
-      const [sd, ed] = await Promise.all([getDoc(doc(db, 'students', S.student)), getDoc(doc(db, 'exams', keyOf()))]);
-      const s = sd.data() || {}; const max = ed.exists() ? ed.data().max : 100;
-      const m = (s.marks || {})[keyOf()];
-      const body = `<div class="card big"><p class="muted">${esc(s.name)} · ${esc(S.student)}</p>` +
-        (m === undefined ? '<h3 style="margin:18px 0">Marks not updated yet</h3>' :
-          `<h2>${m} / ${max}</h2><p class="muted">${Math.round(m / max * 1000) / 10}%</p>`) + '</div>';
+      const k = keyOf();
+      const [sd, ed] = await Promise.all([getDoc(doc(db, 'students', S.student)), getDoc(doc(db, 'exams', k))]);
+      const s = sd.data() || {};
+      const subs = ed.exists() ? (ed.data().subjects || []) : [];
+      const m = (s.marks || {})[k], r = (s.res || {})[k];
+      let body = `<div class="card"><p class="muted" style="margin:0">${esc(s.name)} · ${esc(S.student)}</p></div>`;
+      if (!m || typeof m !== 'object' || !r) body += '<div class="card big"><h3>Marks not updated yet</h3></div>';
+      else {
+        body += '<div class="card">' + subs.map(x => `<div class="row"><div class="nm">${esc(x.name)}</div><b>${m[x.id] ?? '-'} / ${x.max}</b></div>`).join('') + '</div>';
+        body += `<div class="card big"><p class="muted">Total</p><h2>${r.total} / ${r.max}</h2><p class="muted">${r.pct}%</p>
+          <div class="grid" style="margin-top:14px"><div><p class="muted">Grade</p><h2 style="font-size:34px">${esc(r.grade)}</h2></div>
+          <div><p class="muted">Rank</p><h2 style="font-size:34px">${r.rank}<span style="font-size:16px"> / ${r.of}</span></h2></div></div></div>`;
+      }
       shell(`${S.type.label(S.n)} · ${S.year} Year`, 'go.items()', body, true);
     } catch (err) { toast(errMsg(err)); go.items(); }
   },
 
-  /* ---------- Teacher: update marks ---------- */
+  /* ---------- Teacher: subjects + marks ---------- */
+  gradeOf(p) { return p >= 90 ? 'O' : p >= 80 ? 'A+' : p >= 70 ? 'A' : p >= 60 ? 'B+' : p >= 50 ? 'B' : p >= 40 ? 'C' : 'F'; },
   async markT() {
     loading(S.type.label(S.n));
     try {
+      const k = keyOf();
       const snap = await getDocs(query(collection(db, 'students'), where('year', '==', S.year)));
-      const ed = await getDoc(doc(db, 'exams', keyOf()));
-      const max = ed.exists() ? ed.data().max : 100;
+      const ed = await getDoc(doc(db, 'exams', k));
       const list = snap.docs.map(d => d.data()).sort(byRoll);
-      let body = `<div class="card"><label>Out of (max marks)</label><input id="mx" type="number" min="1" value="${max}"></div>`;
-      if (!list.length) body += `<p class="muted">No students in ${S.year} Year. Add them from Manage Students.</p>`;
-      else body += '<div class="card">' + list.map(s => {
-        const v = (s.marks || {})[keyOf()];
-        return `<div class="row"><div class="nm">${esc(s.name)}<small>${esc(s.roll)}</small></div><input type="number" step="any" min="0" data-roll="${esc(s.roll)}" value="${v ?? ''}"></div>`;
-      }).join('') + '</div><button class="btn" onclick="go.saveMarks()">💾 Save Marks</button>';
-      shell(`${S.type.label(S.n)} · ${S.year} Year`, 'go.items()', body, true);
+      const e = ed.exists() ? ed.data() : {};
+      const subs = e.subjects || [{ id: 's1', name: 'Subject 1', max: e.max || 100 }];
+      const vals = {};
+      list.forEach(s => { const m = (s.marks || {})[k]; vals[s.roll] = typeof m === 'number' ? { s1: m } : { ...(m || {}) }; });
+      S.cur = { subs: subs.map(x => ({ ...x })), list, vals };
+      go.renderT();
     } catch (err) { toast(errMsg(err)); go.items(); }
   },
+  collectT() {
+    const c = S.cur;
+    document.querySelectorAll('[data-sn]').forEach(i => { const s = c.subs.find(x => x.id === i.dataset.sn); if (s) s.name = i.value; });
+    document.querySelectorAll('[data-sm]').forEach(i => { const s = c.subs.find(x => x.id === i.dataset.sm); if (s) s.max = i.value; });
+    document.querySelectorAll('input[data-roll]').forEach(i => {
+      const v = c.vals[i.dataset.roll];
+      if (i.value === '') delete v[i.dataset.sid]; else v[i.dataset.sid] = i.value;
+    });
+  },
+  renderT() {
+    const c = S.cur;
+    let body = '<div class="card"><label>Subjects (name and max marks)</label>' + c.subs.map(s =>
+      `<div class="row"><input style="flex:1;width:auto" data-sn="${s.id}" value="${esc(s.name)}" placeholder="Subject name"><input style="width:80px" type="number" min="1" data-sm="${s.id}" value="${esc(s.max)}"><button class="btn red sm" data-id="${s.id}" onclick="go.rmSub(this.dataset.id)">✕</button></div>`
+    ).join('') + '<button class="btn alt" style="margin:8px 0 0" onclick="go.addSub()">➕ Add Subject</button></div>';
+    if (!c.list.length) body += `<p class="muted">No students in ${S.year} Year. Add them from Manage Students.</p>`;
+    else body += c.list.map(s =>
+      `<div class="card"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.roll)}</small></div><div style="margin-top:10px">` +
+      c.subs.map(x => `<div class="row"><div class="nm">${esc(x.name || 'Subject')}</div><input type="number" step="any" min="0" data-roll="${esc(s.roll)}" data-sid="${x.id}" value="${esc(c.vals[s.roll][x.id] ?? '')}"></div>`).join('') +
+      '</div></div>').join('') + '<button class="btn" onclick="go.saveMarks()">💾 Save Marks</button>';
+    shell(`${S.type.label(S.n)} · ${S.year} Year`, 'go.items()', body, true);
+  },
+  addSub() {
+    go.collectT();
+    const id = 's' + Date.now().toString(36) + Math.floor(Math.random() * 100);
+    S.cur.subs.push({ id, name: `Subject ${S.cur.subs.length + 1}`, max: 100 });
+    go.renderT();
+  },
+  rmSub(id) {
+    if (!confirm('Remove this subject and its marks?')) return;
+    go.collectT();
+    S.cur.subs = S.cur.subs.filter(s => s.id !== id);
+    Object.values(S.cur.vals).forEach(v => delete v[id]);
+    go.renderT();
+  },
   async saveMarks() {
-    const max = Number($('#mx').value);
-    if (!(max > 0)) return toast('Enter valid max marks');
-    const batch = writeBatch(db);
-    for (const i of document.querySelectorAll('input[data-roll]')) {
-      const ref = doc(db, 'students', i.dataset.roll);
-      if (i.value === '') { batch.update(ref, { [`marks.${keyOf()}`]: deleteField() }); continue; }
-      const v = Number(i.value);
-      if (v < 0 || v > max) return toast(`Mark for ${i.dataset.roll} must be 0 to ${max}`);
-      batch.update(ref, { [`marks.${keyOf()}`]: v });
+    go.collectT();
+    const c = S.cur, k = keyOf();
+    const subs = c.subs.map(s => ({ id: s.id, name: String(s.name).trim(), max: Number(s.max) }));
+    if (!subs.length) return toast('Add at least one subject');
+    if (subs.some(s => !s.name || !(s.max > 0))) return toast('Every subject needs a name and max marks');
+    if (new Set(subs.map(s => s.name.toLowerCase())).size !== subs.length) return toast('Subject names must be different');
+    const maxTotal = subs.reduce((a, s) => a + s.max, 0);
+    const rec = [];
+    for (const s of c.list) {
+      const m = {}; let total = 0, any = false;
+      for (const x of subs) {
+        const raw = c.vals[s.roll][x.id];
+        if (raw === undefined || raw === '') continue;
+        const v = Number(raw);
+        if (!(v >= 0) || v > x.max) return toast(`${s.roll}: ${x.name} must be 0 to ${x.max}`, 4000);
+        m[x.id] = v; total += v; any = true;
+      }
+      rec.push({ s, m, total: Math.round(total * 100) / 100, any });
     }
-    batch.set(doc(db, 'exams', keyOf()), { max });
-    try { await batch.commit(); toast('Marks saved ✔'); } catch (err) { toast(errMsg(err)); }
+    const ranked = rec.filter(r => r.any).sort((a, b) => b.total - a.total);
+    const of = ranked.length;
+    ranked.forEach((r, i) => { r.rank = i > 0 && r.total === ranked[i - 1].total ? ranked[i - 1].rank : i + 1; });
+    const batch = writeBatch(db);
+    for (const r of rec) {
+      const ref = doc(db, 'students', r.s.roll);
+      if (!r.any) batch.update(ref, { [`marks.${k}`]: deleteField(), [`res.${k}`]: deleteField() });
+      else {
+        const pct = Math.round(r.total / maxTotal * 1000) / 10;
+        batch.update(ref, { [`marks.${k}`]: r.m, [`res.${k}`]: { total: r.total, max: maxTotal, pct, grade: go.gradeOf(pct), rank: r.rank, of } });
+      }
+    }
+    batch.set(doc(db, 'exams', k), { subjects: subs });
+    try { await batch.commit(); toast('Saved ✔ Grade and rank updated'); } catch (err) { toast(errMsg(err)); }
+  },
+
+  /* ---------- Teacher: login history ---------- */
+  async history() {
+    loading('Login History');
+    try {
+      const snap = await getDocs(query(collection(db, 'loginLog'), orderBy('at', 'desc'), limit(100)));
+      const rows = snap.docs.map(d => d.data()).filter(x => x.at);
+      const fmt = t => t.toDate().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const body = rows.length
+        ? '<p class="muted">Last 100 logins</p><div class="card">' + rows.map(x =>
+            `<div class="row"><div class="nm">${x.type === 'teacher' ? '👩‍🏫' : '🧑‍🎓'} ${esc(x.who)}<small>${esc(fmt(x.at))}</small></div></div>`).join('') + '</div>'
+        : '<p class="muted">No logins recorded yet</p>';
+      shell('Login History', 'go.years()', body, true);
+    } catch (err) { toast(errMsg(err)); go.years(); }
   },
 
   /* ---------- Teacher: manage students + PINs ---------- */
