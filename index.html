@@ -162,15 +162,18 @@ const go = {
   async doSLogin() {
     const r = normRoll($('#rn').value), p = $('#pn').value.trim();
     if (!r || r.includes('/') || !/^\d{6}$/.test(p)) return toast('Enter roll number and 6-digit PIN');
+    let step = 'A';
     try {
       await signOut(auth);
       const c = await signInAnonymously(auth);
+      step = 'B';
       try { await setDoc(doc(db, 'logins', c.user.uid), { roll: r, pin: p }); }
-      catch (x) { await signOut(auth); return toast('Wrong roll number or PIN'); }
+      catch (x) { await signOut(auth); return toast('Wrong roll number or PIN, or student not added yet [B: ' + (x.code || x.message) + ']', 6000); }
+      step = 'C';
       const d = await getDoc(doc(db, 'students', r));
-      if (!d.exists()) { await signOut(auth); return toast('Wrong roll number or PIN'); }
+      if (!d.exists()) { await signOut(auth); return toast('Student record not found [C]', 6000); }
       S.role = 'student'; S.student = r; S.sname = d.data().name; go.log('student', r); go.years();
-    } catch (err) { toast(errMsg(err)); }
+    } catch (err) { toast(errMsg(err) + ' [' + step + ': ' + (err.code || '') + ']', 6000); }
   },
   async logout() {
     try { if (S.role === 'student' && auth.currentUser) await deleteDoc(doc(db, 'logins', auth.currentUser.uid)); } catch (e) {}
