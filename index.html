@@ -118,7 +118,7 @@ const go = {
       await signOut(auth);
       const c = await signInWithEmailAndPassword(auth, e, p);
       const t = await getDoc(doc(db, 'teachers', c.user.uid));
-      if (!t.exists()) { await signOut(auth); return toast('This is not a teacher account'); }
+      if (!t.exists()) { await signOut(auth); return toast('Account not activated. Tap "Create account", use the same email and password, and enter the secret code.', 6000); }
       S.role = 'teacher'; go.log('teacher', e); go.years();
     } catch (err) { toast(errMsg(err)); }
   },
@@ -139,14 +139,20 @@ const go = {
     if (!e || !p || !code) return toast('Fill all fields');
     try {
       await signOut(auth);
-      const c = await createUserWithEmailAndPassword(auth, e, p);
+      let c;
+      try { c = await createUserWithEmailAndPassword(auth, e, p); }
+      catch (x) {
+        // Email already exists (half-created earlier): sign in with the same password and activate it
+        if ((x.code || '').includes('email-already-in-use')) c = await signInWithEmailAndPassword(auth, e, p);
+        else throw x;
+      }
       try { await setDoc(doc(db, 'teachers', c.user.uid), { email: e, code }); }
       catch (x) {
-        await deleteUser(c.user);
+        await signOut(auth);
         const denied = (x.code || '').includes('permission-denied');
-        return toast(denied ? 'Wrong secret code, or Firestore rules not published (' + code.length + ' chars typed)' : 'Error: ' + (x.code || x.message), 6000);
+        return toast(denied ? 'Secret code wrong, or Firestore rules are not published (' + code.length + ' chars typed)' : 'Error: ' + (x.code || x.message), 6000);
       }
-      S.role = 'teacher'; toast('Account created'); go.years();
+      S.role = 'teacher'; toast('Teacher account ready'); go.years();
     } catch (err) { toast(errMsg(err)); }
   },
 
