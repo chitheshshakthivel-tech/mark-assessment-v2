@@ -75,6 +75,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const keyOf = () => `y${S.year}_${S.type.id}${S.n}`;
 const normRoll = r => r.trim().toUpperCase();
 const newPin = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+const ADMIN_EMAIL = 'shaliniad@jayshriram.edu.in'; // class madam = the only admin
+const roleOf = email => (String(email).toLowerCase() === ADMIN_EMAIL ? 'admin' : 'faculty');
 const isAdmin = () => S.role === 'teacher' && S.tr === 'admin';
 const byRoll = (a, b) => a.roll.localeCompare(b.roll, undefined, { numeric: true });
 const gradeOf = p => p >= 90 ? 'O' : p >= 80 ? 'A+' : p >= 70 ? 'A' : p >= 60 ? 'B+' : p >= 50 ? 'B' : p >= 40 ? 'C' : 'F';
@@ -184,7 +186,7 @@ const go = {
       const c = await signInWithEmailAndPassword(auth, e, p);
       const t = await getDoc(doc(db, 'teachers', c.user.uid));
       if (!t.exists()) { await signOut(auth); return toast('Account not activated. Tap "Create account", use the same email and password, and enter the secret code.', 6000); }
-      S.role = 'teacher'; S.tr = t.data().role || 'faculty'; S.email = (c.user.email || e).toLowerCase();
+      S.role = 'teacher'; S.email = (c.user.email || e).toLowerCase(); S.tr = roleOf(S.email);
       go.log('teacher', S.email); go.years();
     } catch (err) { toast(errMsg(err)); }
   },
@@ -194,16 +196,15 @@ const go = {
   tSignup() {
     shell('Create Account', 'go.tLogin()', `
       <div class="card">
-        <label>I am</label>
-        <select id="rl"><option value="faculty">Subject Faculty</option><option value="admin">Admin (Class Madam)</option></select>
         <label>Email</label><input id="em" type="email">
         <label>Password (min 6)</label><input id="pw" type="password">
-        <label>Secret code (Faculty code or Admin code)</label><input id="cd" type="text" autocomplete="off" autocapitalize="off">
+        <label>Secret code</label><input id="cd" type="text" autocomplete="off" autocapitalize="off">
         <button class="btn" onclick="go.doSignup()">Create Account</button>
+        <p class="muted">Faculty: use the email your class madam added for your subject.</p>
       </div>`);
   },
   async doSignup() {
-    const role = $('#rl').value, e = $('#em').value.trim().toLowerCase(), p = $('#pw').value, code = $('#cd').value.trim();
+    const role = 'faculty', e = $('#em').value.trim().toLowerCase(), p = $('#pw').value, code = $('#cd').value.trim();
     if (!e || !p || !code) return toast('Fill all fields');
     try {
       await signOut(auth);
@@ -217,9 +218,9 @@ const go = {
       catch (x) {
         await signOut(auth);
         const denied = (x.code || '').includes('permission-denied');
-        return toast(denied ? 'Secret code wrong for this role, or Firestore rules are not published (' + code.length + ' chars typed)' : 'Error: ' + (x.code || x.message), 6000);
+        return toast(denied ? 'Secret code wrong, or Firestore rules are not published (' + code.length + ' chars typed)' : 'Error: ' + (x.code || x.message), 6000);
       }
-      S.role = 'teacher'; S.tr = role; S.email = e; toast('Account ready'); go.years();
+      S.role = 'teacher'; S.email = e; S.tr = roleOf(e); toast('Account ready'); go.years();
     } catch (err) { toast(errMsg(err)); }
   },
 
