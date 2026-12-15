@@ -44,7 +44,7 @@ label{font-size:13px;color:#4b6a9b;display:block;margin-bottom:4px}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updatePassword, deleteUser, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, query, where, getDocs, writeBatch, deleteField, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ====== FIREBASE CONFIG ====== */
@@ -61,6 +61,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+// Second app instance: lets the admin create student logins without being signed out
+const auth2 = getAuth(initializeApp(firebaseConfig, 'studentAdmin'));
 
 const TYPES = [
   { id: 'cat', name: 'CAT', n: 4, label: i => `CAT-${i}` },
@@ -77,6 +79,28 @@ const normRoll = r => r.trim().toUpperCase();
 const newPin = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
 const ADMIN_EMAIL = 'shaliniad@jayshriram.edu.in'; // class madam = the only admin
 const roleOf = email => (String(email).toLowerCase() === ADMIN_EMAIL ? 'admin' : 'faculty');
+const stuEmail = roll => `${String(roll).toLowerCase()}@students.markapp.in`;
+async function stuCreate(roll, pin) {
+  try { await createUserWithEmailAndPassword(auth2, stuEmail(roll), pin); } finally { await signOut(auth2).catch(() => {}); }
+}
+async function stuSetPin(roll, oldPin, pin) {
+  try {
+    try {
+      const c = await signInWithEmailAndPassword(auth2, stuEmail(roll), oldPin);
+      await updatePassword(c.user, pin);
+    } catch (e) {
+      try { await createUserWithEmailAndPassword(auth2, stuEmail(roll), pin); }
+      catch (e2) {
+        if ((e2.code || '').includes('email-already-in-use')) throw new Error('This student login already exists with another PIN. Delete the student and add again.');
+        throw e2;
+      }
+    }
+  } finally { await signOut(auth2).catch(() => {}); }
+}
+async function stuDelete(roll, pin) {
+  try { const c = await signInWithEmailAndPassword(auth2, stuEmail(roll), pin); await deleteUser(c.user); } catch (e) {}
+  await signOut(auth2).catch(() => {});
+}
 const isAdmin = () => S.role === 'teacher' && S.tr === 'admin';
 const byRoll = (a, b) => a.roll.localeCompare(b.roll, undefined, { numeric: true });
 const gradeOf = p => p >= 90 ? 'O' : p >= 80 ? 'A+' : p >= 70 ? 'A' : p >= 60 ? 'B+' : p >= 50 ? 'B' : p >= 40 ? 'C' : 'F';
@@ -236,21 +260,20 @@ const go = {
   async doSLogin() {
     const r = normRoll($('#rn').value), p = $('#pn').value.trim();
     if (!r || r.includes('/') || !/^\d{6}$/.test(p)) return toast('Enter roll number and 6-digit PIN');
-    let step = 'A';
     try {
       await signOut(auth);
-      const c = await signInAnonymously(auth);
-      step = 'B';
-      try { await setDoc(doc(db, 'logins', c.user.uid), { roll: r, pin: p }); }
-      catch (x) { await signOut(auth); return toast('Wrong roll number or PIN, or student not added yet [B: ' + (x.code || x.message) + ']', 6000); }
-      step = 'C';
+      try { await signInWithEmailAndPassword(auth, stuEmail(r), p); }
+      catch (x) {
+        const c = x.code || '';
+        if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return toast('Wrong roll number or PIN. If this is your first time, ask your class madam to reset your PIN.', 6000);
+        throw x;
+      }
       const d = await getDoc(doc(db, 'students', r));
-      if (!d.exists()) { await signOut(auth); return toast('Student record not found [C]', 6000); }
+      if (!d.exists()) { await signOut(auth); return toast('Student record not found', 5000); }
       S.role = 'student'; S.student = r; S.sname = d.data().name; go.log('student', r); go.years();
-    } catch (err) { toast(errMsg(err) + ' [' + step + ': ' + (err.code || '') + ']', 6000); }
+    } catch (err) { toast(errMsg(err) + ' [' + (err.code || '') + ']', 6000); }
   },
   async logout() {
-    try { if (S.role === 'student' && auth.currentUser) await deleteDoc(doc(db, 'logins', auth.currentUser.uid)); } catch (e) {}
     try { await signOut(auth); } catch (e) {}
     S.student = null; S.tr = null; go.home();
   },
@@ -500,7 +523,7 @@ const go = {
   },
   async addStudent() {
     const r = normRoll($('#nr').value), n = $('#nn').value.trim(), y = Number($('#ny').value);
-    if (!r || !n || r.includes('/')) return toast('Enter roll number and name');
+    if (!/^[A-Z0-9_-]+$/.test(r) || !n) return toast('Roll number: letters, numbers, - or _ only. Enter name too.', 4000);
     try {
       const ref = doc(db, 'students', r);
       if ((await getDoc(ref)).exists()) return toast('This roll number already exists');
@@ -509,13 +532,17 @@ const go = {
       b.set(ref, { roll: r, name: n, year: y });
       b.set(doc(db, 'pins', r), { pin });
       await b.commit();
+      let note = '';
+      try { await stuCreate(r, pin); } catch (x) { note = ' (login not created: ' + errMsg(x) + ' - tap New PIN)'; }
       await go.manage();
-      toast(`Student added. PIN: ${pin}`, 7000);
+      toast(`Student added. PIN: ${pin}${note}`, 8000);
     } catch (err) { toast(errMsg(err)); }
   },
   async resetPin(r) {
     try {
+      const old = ((await getDoc(doc(db, 'pins', r))).data() || {}).pin || '';
       const pin = newPin();
+      await stuSetPin(r, old, pin);
       await setDoc(doc(db, 'pins', r), { pin });
       await go.manage();
       toast(`New PIN for ${r}: ${pin}`, 7000);
@@ -527,6 +554,8 @@ const go = {
   async del(r) {
     if (!confirm(`Delete ${r} and all marks?`)) return;
     try {
+      const old = ((await getDoc(doc(db, 'pins', r))).data() || {}).pin || '';
+      if (old) await stuDelete(r, old);
       const b = writeBatch(db);
       b.delete(doc(db, 'students', r));
       b.delete(doc(db, 'pins', r));
