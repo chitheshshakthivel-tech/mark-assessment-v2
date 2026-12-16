@@ -194,7 +194,8 @@ const go = {
         <div id="nt" class="card" style="display:none"></div>
         <div>
           <div class="card big"><div style="font-size:46px">🎓</div><h3>Welcome</h3><p class="muted">Choose who you are</p></div>
-          <button class="btn" onclick="go.tLogin()">👩‍🏫 Admin / Faculty</button>
+          <button class="btn" onclick="go.tLogin('admin')">🛡️ Admin Login</button>
+          <button class="btn" onclick="go.tLogin('faculty')">👩‍🏫 Faculty Login</button>
           <button class="btn alt" onclick="go.sLogin()">🧑‍🎓 Student</button>
         </div>
       </div>`);
@@ -258,10 +259,12 @@ const go = {
   },
 
   /* ---------- Admin / Faculty auth ---------- */
-  tLogin() {
-    shell('Admin / Faculty Login', 'go.home()', `
+  tLogin(mode) {
+    if (mode) S.lm = mode; mode = S.lm || 'faculty';
+    const adm = mode === 'admin';
+    shell(adm ? 'Admin Login' : 'Faculty Login', 'go.home()', `
       <div class="card">
-        <label>Email</label><input id="em" type="email" autocomplete="username">
+        <label>Email</label><input id="em" type="email" autocomplete="username" value="${adm ? ADMIN_EMAIL : ''}" ${adm ? 'readonly' : ''}>
         <label>Password</label><input id="pw" type="password" autocomplete="current-password">
         <button class="btn" onclick="go.doTLogin()">Login</button>
         <div class="link" onclick="go.tSignup()">New here? Create account</div>
@@ -270,6 +273,9 @@ const go = {
   async doTLogin() {
     const e = $('#em').value.trim(), p = $('#pw').value;
     if (!e || !p) return toast('Enter email and password');
+    const isA = e.toLowerCase() === ADMIN_EMAIL;
+    if (S.lm === 'admin' && !isA) return toast('This is not the admin email', 4000);
+    if (S.lm !== 'admin' && isA) return toast('Admin must use the "Admin Login" button', 4000);
     try {
       await signOut(auth);
       const c = await signInWithEmailAndPassword(auth, e, p);
@@ -283,9 +289,10 @@ const go = {
     try { await addDoc(collection(db, 'loginLog'), { type, who, at: serverTimestamp() }); } catch (e) {}
   },
   tSignup() {
+    const adm = S.lm === 'admin';
     shell('Create Account', 'go.tLogin()', `
       <div class="card">
-        <label>Email</label><input id="em" type="email">
+        <label>Email</label><input id="em" type="email" value="${adm ? ADMIN_EMAIL : ''}" ${adm ? 'readonly' : ''}>
         <label>Password (min 6)</label><input id="pw" type="password">
         <label>Secret code</label><input id="cd" type="text" autocomplete="off" autocapitalize="off">
         <button class="btn" onclick="go.doSignup()">Create Account</button>
@@ -295,6 +302,7 @@ const go = {
   async doSignup() {
     const role = 'faculty', e = $('#em').value.trim().toLowerCase(), p = $('#pw').value, code = $('#cd').value.trim();
     if (!e || !p || !code) return toast('Fill all fields');
+    if (S.lm !== 'admin' && e === ADMIN_EMAIL) return toast('Admin must use the "Admin Login" button', 4000);
     try {
       await signOut(auth);
       let c;
