@@ -36,7 +36,6 @@ label{font-size:13px;color:#4b6a9b;display:block;margin-bottom:4px}
 .badge{display:inline-block;background:#dbeafe;color:#1d4ed8;border-radius:20px;padding:2px 10px;font-size:12px;margin-left:6px}
 main.wide{max-width:900px}
 .home{display:grid;gap:12px}
-@media(min-width:760px){.home{grid-template-columns:1.2fr 1fr;align-items:start}}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#12305c;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;max-width:90%;text-align:center;z-index:9}
 #toast.show{opacity:1}
 </style>
@@ -194,15 +193,14 @@ const go = {
     S.role = null; S.tr = null;
     shell('Mark Assessment', '', `
       <div class="home">
-        <div id="nt" class="card" style="display:none"></div>
         <div>
           <div class="card big"><div style="font-size:46px">🎓</div><h3>Welcome</h3><p class="muted">Choose who you are</p></div>
           <button class="btn" onclick="go.tLogin('admin')">🛡️ Admin Login</button>
           <button class="btn" onclick="go.tLogin('faculty')">👩‍🏫 Faculty Login</button>
           <button class="btn alt" onclick="go.sLogin()">🧑‍🎓 Student</button>
         </div>
+        <div id="nt" class="card" style="display:none"></div>
       </div>`);
-    document.querySelector('main').classList.add('wide');
     go.loadNotice();
   },
   async loadNotice() {
