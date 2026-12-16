@@ -296,7 +296,7 @@ const go = {
       <div class="card">
         <label>Email</label>${adm ? admSel() : '<input id="em" type="email">'}
         <label>Password (min 6)</label><input id="pw" type="password">
-        <label>Secret code</label><input id="cd" type="text" autocomplete="off" autocapitalize="off">
+        <label>${adm ? 'Admin secret code' : 'Faculty secret code'}</label><input id="cd" type="text" autocomplete="off" autocapitalize="off">
         <button class="btn" onclick="go.doSignup()">Create Account</button>
         <p class="muted">Faculty: use the email your class madam added for your subject.</p>
       </div>`);
