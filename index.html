@@ -82,6 +82,7 @@ const normRoll = r => r.trim().toUpperCase();
 const newPin = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
 const ADMINS = ['shaliniad@jayshriram.edu.in', 'chitheshshakthivel@gmail.com', 'arshiyasalman2009@gmail.com']; // the 3 admins
 const isAdminEmail = e => ADMINS.includes(String(e).trim().toLowerCase());
+const admSel = () => '<select id="em">' + ADMINS.map(a => '<option value="' + a + '">' + a + '</option>').join('') + '</select>';
 const roleOf = email => (isAdminEmail(email) ? 'admin' : 'faculty');
 const stuEmail = roll => `${String(roll).toLowerCase()}@students.markapp.in`;
 async function stuCreate(roll, pin) {
@@ -265,7 +266,7 @@ const go = {
     const adm = mode === 'admin';
     shell(adm ? 'Admin Login' : 'Faculty Login', 'go.home()', `
       <div class="card">
-        <label>Email</label><input id="em" type="email" autocomplete="username" value="${adm ? ADMINS[0] : ''}">
+        <label>Email</label>${adm ? admSel() : '<input id="em" type="email" autocomplete="username">'}
         <label>Password</label><input id="pw" type="password" autocomplete="current-password">
         <button class="btn" onclick="go.doTLogin()">Login</button>
         <div class="link" onclick="go.tSignup()">New here? Create account</div>
@@ -293,7 +294,7 @@ const go = {
     const adm = S.lm === 'admin';
     shell('Create Account', 'go.tLogin()', `
       <div class="card">
-        <label>Email</label><input id="em" type="email" value="${adm ? ADMINS[0] : ''}">
+        <label>Email</label>${adm ? admSel() : '<input id="em" type="email">'}
         <label>Password (min 6)</label><input id="pw" type="password">
         <label>Secret code</label><input id="cd" type="text" autocomplete="off" autocapitalize="off">
         <button class="btn" onclick="go.doSignup()">Create Account</button>
