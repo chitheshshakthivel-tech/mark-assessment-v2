@@ -83,6 +83,7 @@ const newPin = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))
 const ADMINS = ['shaliniad@jayshriram.edu.in', 'chitheshshakthivel@gmail.com', 'arshiyasalman2009@gmail.com']; // the 3 admins
 const isAdminEmail = e => ADMINS.includes(String(e).trim().toLowerCase());
 const admSel = () => '<select id="em">' + ADMINS.map(a => '<option value="' + a + '">' + a + '</option>').join('') + '</select>';
+const subLabel = s => (s.code ? s.code + ' · ' : '') + s.name;
 const roleOf = email => (isAdminEmail(email) ? 'admin' : 'faculty');
 const stuEmail = roll => `${String(roll).toLowerCase()}@students.markapp.in`;
 async function stuCreate(roll, pin) {
@@ -167,7 +168,7 @@ async function recompute(year, k) {
       const v = (sd[sub.id].marks || {})[s.roll];
       const has = v !== undefined && v !== null;
       if (has) { total += Number(v); any = true; }
-      return { n: sub.name, s: has ? Number(v) : null, m: Number(sd[sub.id].max) };
+      return { n: subLabel(sub), s: has ? Number(v) : null, m: Number(sd[sub.id].max) };
     });
     return { roll: s.roll, rows, total: Math.round(total * 100) / 100, any };
   });
@@ -379,7 +380,7 @@ const go = {
       body += '<div class="tabs">' + [1, 2, 3, 4].map(n => `<button class="btn ${n === S.cy ? '' : 'alt'} sm" onclick="go.claim(${n})">${n} Yr</button>`).join('') + '</div>';
       body += list.length ? list.map(s => {
         const mine = s.faculty === S.email, taken = s.faculty && !mine;
-        return `<div class="card" style="padding:12px"><div class="row" style="margin:0"><div class="nm"><b>${esc(s.name)}</b>${mine ? '<span class="badge">Yours</span>' : ''}${taken ? `<small>Taken by ${esc(s.faculty)}</small>` : ''}</div>` +
+        return `<div class="card" style="padding:12px"><div class="row" style="margin:0"><div class="nm"><b>${esc(subLabel(s))}</b>${mine ? '<span class="badge">Yours</span>' : ''}${taken ? `<small>Taken by ${esc(s.faculty)}</small>` : ''}</div>` +
           (mine ? `<button class="btn alt sm" data-id="${s.id}" onclick="go.dropMine(this.dataset.id)">Remove</button>`
                 : taken ? '' : `<button class="btn sm" data-id="${s.id}" onclick="go.pickMine(this.dataset.id)">Select</button>`) + '</div></div>';
       }).join('') : `<p class="muted">No subjects added for ${S.cy} Year yet. Ask your class madam (admin).</p>`;
@@ -402,7 +403,7 @@ const go = {
     let body = ys.length
       ? '<div class="grid">' + ys.map(y => `<button class="btn" onclick="go.types(${y})">${y} Year</button>`).join('') + '</div>'
       : '<p class="muted">Select your class and subject first</p>';
-    if (faculty) body += '<br><p class="muted">' + S.mine.map(x => `${x.year} Yr · ${esc(x.name)}`).join('<br>') + '</p><button class="btn alt" onclick="go.claim()">📚 My Class &amp; Subject</button>';
+    if (faculty) body += '<br><p class="muted">' + S.mine.map(x => `${x.year} Yr · ${esc(subLabel(x))}`).join('<br>') + '</p><button class="btn alt" onclick="go.claim()">📚 My Class &amp; Subject</button>';
     if (isAdmin()) body += '<br><button class="btn alt" onclick="go.subjects()">📚 Subjects &amp; Faculty</button><button class="btn alt" onclick="go.manage()">👥 Manage Students</button><button class="btn alt" onclick="go.notice()">📢 Notice (login page)</button><button class="btn alt" onclick="go.history()">🕘 Login History</button>';
     const title = S.role === 'teacher' ? (isAdmin() ? 'Admin · Select Year' : 'Faculty · Select Year') : `Hi, ${S.sname || S.student}`;
     if (S.role === 'teacher') body = `<p class="muted">${esc(S.email)}</p>` + body;
@@ -458,7 +459,7 @@ const go = {
       if (!isAdmin()) list = list.filter(s => (s.faculty || '') === S.email);
       S.subs = list;
       let body = list.length
-        ? '<p class="muted">Choose a subject</p>' + list.map(s => `<button class="btn" data-id="${s.id}" onclick="go.marks(this.dataset.id)">${esc(s.name)}${isAdmin() ? `<small>${esc(s.faculty || 'no faculty yet')}</small>` : ''}</button>`).join('')
+        ? '<p class="muted">Choose a subject</p>' + list.map(s => `<button class="btn" data-id="${s.id}" onclick="go.marks(this.dataset.id)">${esc(subLabel(s))}${isAdmin() ? `<small>${esc(s.faculty || 'no faculty yet')}</small>` : ''}</button>`).join('')
         : `<div class="card big"><h3>No subject for you in ${S.year} Year</h3><p class="muted">Ask the class madam (admin) to assign your subject to your email.</p></div>`;
       if (isAdmin()) body += '<button class="btn alt" onclick="go.recalc()">🔄 Recalculate grade &amp; rank</button>';
       shell(`${S.type.label(S.n)} · ${S.year} Year`, 'go.items()', body, true);
@@ -469,7 +470,7 @@ const go = {
   },
   async marks(sid) {
     const sub = S.subs.find(s => s.id === sid); if (!sub) return go.pickSub();
-    S.sub = sub; loading(sub.name);
+    S.sub = sub; loading(subLabel(sub));
     try {
       const k = keyOf();
       const [st, sc] = await Promise.all([
@@ -479,7 +480,7 @@ const go = {
       const list = st.docs.map(d => d.data()).sort(byRoll);
       const d = sc.exists() ? sc.data() : {};
       const vals = d.marks || {}, max = d.max || 100;
-      let body = `<div class="card"><label>${esc(sub.name)} · out of (max marks)</label><input id="mx" type="number" min="1" value="${max}"></div>`;
+      let body = `<div class="card"><label>${esc(subLabel(sub))} · out of (max marks)</label><input id="mx" type="number" min="1" value="${max}"></div>`;
       if (!list.length) body += `<p class="muted">No students in ${S.year} Year yet. The admin adds them in Manage Students.</p>`;
       else body += '<div class="card">' + list.map(s =>
         `<div class="row"><div class="nm">${esc(s.name)}<small>${esc(s.roll)}</small></div><input type="number" step="any" min="0" data-roll="${esc(s.roll)}" value="${esc(vals[s.roll] ?? '')}"></div>`
@@ -578,24 +579,38 @@ const go = {
       const list = sn.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
       S.subList = list;
       let body = '<div class="tabs">' + [1, 2, 3, 4].map(n => `<button class="btn ${n === S.sy ? '' : 'alt'} sm" onclick="go.subjects(${n})">${n} Yr</button>`).join('') + '</div>';
-      body += `<div class="card"><label>Subject name (${S.sy} Year)</label><input id="sbn" placeholder="e.g. Maths">
+      body += `<div class="card"><label>Subject code (${S.sy} Year)</label><input id="sbc" placeholder="e.g. MA3151" autocapitalize="characters">
+        <label>Subject name</label><input id="sbn" placeholder="e.g. Engineering Mathematics">
         <label>Faculty email (optional, faculty can also choose their own subject)</label><input id="sbe" type="email" autocapitalize="off">
         <button class="btn" onclick="go.addSubject()">➕ Add Subject</button></div>`;
-      body += list.length ? list.map(s => `<div class="card" style="padding:12px"><div class="row" style="margin:0"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.faculty || 'not taken by any faculty yet')}</small></div>
+      body += list.length ? list.map(s => `<div class="card" style="padding:12px"><div class="row" style="margin:0"><div class="nm"><b>${esc(subLabel(s))}</b><small>${esc(s.faculty || 'not taken by any faculty yet')}</small></div>
+        <button class="btn alt sm" data-id="${s.id}" onclick="go.editSubject(this.dataset.id)">🏷</button>
         <button class="btn alt sm" data-id="${s.id}" onclick="go.editFaculty(this.dataset.id)">✏️</button>
         <button class="btn red sm" data-id="${s.id}" onclick="go.delSubject(this.dataset.id)">✕</button></div></div>`).join('') : `<p class="muted">No subjects for ${S.sy} Year yet</p>`;
       shell('Subjects & Faculty', 'go.years()', body, true);
     } catch (err) { toast(errMsg(err)); go.years(); }
   },
   async addSubject() {
-    const name = $('#sbn').value.trim(), faculty = $('#sbe').value.trim().toLowerCase();
-    if (!name || (faculty && !/^\S+@\S+\.\S+$/.test(faculty))) return toast('Enter a subject name (faculty email must be valid if given)');
-    if ((S.subList || []).some(s => s.name.toLowerCase() === name.toLowerCase())) return toast('This subject already exists in this year');
-    try { await addDoc(collection(db, 'subjects'), { name, year: S.sy, faculty }); toast('Subject added'); go.subjects(); } catch (err) { toast(errMsg(err)); }
+    const code = $('#sbc').value.trim().toUpperCase(), name = $('#sbn').value.trim(), faculty = $('#sbe').value.trim().toLowerCase();
+    if (!code || !name) return toast('Enter subject code and subject name');
+    if (faculty && !/^\S+@\S+\.\S+$/.test(faculty)) return toast('Faculty email is not valid');
+    const L = S.subList || [];
+    if (L.some(s => (s.code || '').toUpperCase() === code)) return toast('This subject code already exists in this year');
+    if (L.some(s => s.name.toLowerCase() === name.toLowerCase())) return toast('This subject already exists in this year');
+    try { await addDoc(collection(db, 'subjects'), { code, name, year: S.sy, faculty }); toast('Subject added'); go.subjects(); } catch (err) { toast(errMsg(err)); }
+  },
+  async editSubject(id) {
+    const s = (S.subList || []).find(x => x.id === id); if (!s) return;
+    const c = prompt('Subject code', s.code || ''); if (c === null) return;
+    const n = prompt('Subject name', s.name); if (n === null) return;
+    const code = c.trim().toUpperCase(), name = n.trim();
+    if (!code || !name) return toast('Code and name cannot be empty');
+    if ((S.subList || []).some(x => x.id !== id && (x.code || '').toUpperCase() === code)) return toast('This subject code already exists in this year');
+    try { await setDoc(doc(db, 'subjects', id), { code, name }, { merge: true }); toast('Updated. Use Recalculate in an exam to refresh old results.', 4000); go.subjects(); } catch (err) { toast(errMsg(err)); }
   },
   async editFaculty(id) {
     const s = (S.subList || []).find(x => x.id === id); if (!s) return;
-    const v = prompt(`Faculty email for ${s.name} (leave empty to free the subject)`, s.faculty);
+    const v = prompt(`Faculty email for ${subLabel(s)} (leave empty to free the subject)`, s.faculty);
     if (v === null) return;
     const email = v.trim().toLowerCase();
     if (email && !/^\S+@\S+\.\S+$/.test(email)) return toast('Enter a valid email');
@@ -603,7 +618,7 @@ const go = {
   },
   async delSubject(id) {
     const s = (S.subList || []).find(x => x.id === id); if (!s) return;
-    if (!confirm(`Delete subject ${s.name}? Its marks will no longer count.`)) return;
+    if (!confirm(`Delete subject ${subLabel(s)}? Its marks will no longer count.`)) return;
     try { await deleteDoc(doc(db, 'subjects', id)); toast('Deleted. Use Recalculate in an exam to refresh ranks.', 4000); go.subjects(); } catch (err) { toast(errMsg(err)); }
   },
 
