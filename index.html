@@ -619,16 +619,21 @@ const go = {
     loading('Login History');
     try {
       const snap = await getDocs(query(collection(db, 'loginLog'), orderBy('at', 'desc'), limit(100)));
-      const rows = snap.docs.map(d => d.data()).filter(x => x.at);
+      const rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.at);
       const fmt = t => t.toDate().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
       const body = rows.length
         ? '<p class="muted">Last 100 logins</p><div class="card">' + rows.map(x =>
-            `<div class="row"><div class="nm">${x.type === 'teacher' ? '👩‍🏫' : '🧑‍🎓'} ${esc(x.who)}<small>${esc(fmt(x.at))}</small></div></div>`).join('') + '</div>'
+            `<div class="row"><div class="nm">${x.type === 'teacher' ? '👩‍🏫' : '🧑‍🎓'} ${esc(x.who)}<small>${esc(fmt(x.at))}</small></div><button class="btn red sm" data-id="${x.id}" onclick="go.delLog(this.dataset.id)">✕</button></div>`).join('') + '</div>'
         : '<p class="muted">No logins recorded yet</p>';
       shell('Login History', 'go.years()', body + (rows.length ? '<button class="btn red" onclick="go.clearHistory()">🗑 Clear Login History</button>' : ''), true);
     } catch (err) { toast(errMsg(err)); go.years(); }
   },
 
+  async delLog(id) {
+    if (!isAdmin()) return toast('Only admin can delete');
+    if (!confirm('Delete this login entry?')) return;
+    try { await deleteDoc(doc(db, 'loginLog', id)); toast('Deleted'); go.history(); } catch (err) { toast(errMsg(err)); }
+  },
   async clearHistory() {
     if (!isAdmin()) return toast('Only admin can delete');
     if (!confirm('Delete the whole login history? This cannot be undone.')) return;
