@@ -271,6 +271,7 @@ const go = {
       <div class="card">
         <label>Email</label>${adm ? admSel() : '<input id="em" type="email" autocomplete="username">'}
         <label>Password</label><input id="pw" type="password" autocomplete="current-password">
+        ${adm ? '' : '<label>Course code</label><input id="cc" type="text" placeholder="e.g. MA3151" autocomplete="off" autocapitalize="characters">'}
         <button class="btn" onclick="go.doTLogin()">Login</button>
         <div class="link" onclick="go.tSignup()">New here? Create account</div>
       </div>`);
@@ -279,6 +280,8 @@ const go = {
     const e = $('#em').value.trim(), p = $('#pw').value;
     if (!e || !p) return toast('Enter email and password');
     const isA = isAdminEmail(e);
+    const cc = S.lm === 'admin' ? '' : ($('#cc').value.trim().toUpperCase());
+    if (S.lm !== 'admin' && !cc) return toast('Enter your course code');
     if (S.lm === 'admin' && !isA) return toast('This is not the admin email', 4000);
     if (S.lm !== 'admin' && isA) return toast('Admin must use the "Admin Login" button', 4000);
     try {
@@ -286,7 +289,17 @@ const go = {
       const c = await signInWithEmailAndPassword(auth, e, p);
       const t = await getDoc(doc(db, 'teachers', c.user.uid));
       if (!t.exists()) { await signOut(auth); return toast('Account not activated. Tap "Create account", use the same email and password, and enter the secret code.', 6000); }
-      S.role = 'teacher'; S.email = (c.user.email || e).toLowerCase(); S.tr = roleOf(S.email);
+      const em = (c.user.email || e).toLowerCase();
+      if (!isAdminEmail(em)) {
+        // Faculty must give a valid course code: it must be theirs, or a free subject (then it is assigned to them)
+        const cs = await getDocs(query(collection(db, 'subjects'), where('code', '==', cc)));
+        const subs = cs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.year - b.year);
+        if (!subs.length) { await signOut(auth); return toast('Course code not found. Check with your class madam.', 5000); }
+        const own = subs.find(x => x.faculty === em), free = subs.find(x => !x.faculty);
+        if (!own && !free) { await signOut(auth); return toast('This course code belongs to another faculty.', 5000); }
+        if (!own) await setDoc(doc(db, 'subjects', free.id), { faculty: em }, { merge: true });
+      }
+      S.role = 'teacher'; S.email = em; S.tr = roleOf(S.email);
       go.log('teacher', S.email); go.afterLogin();
     } catch (err) { toast(errMsg(err)); }
   },
