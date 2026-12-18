@@ -295,9 +295,7 @@ const go = {
         const cs = await getDocs(query(collection(db, 'subjects'), where('code', '==', cc)));
         const subs = cs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.year - b.year);
         if (!subs.length) { await signOut(auth); return toast('Course code not found. Check with your class madam.', 5000); }
-        const own = subs.find(x => x.faculty === em), free = subs.find(x => !x.faculty);
-        if (!own && !free) { await signOut(auth); return toast('This course code belongs to another faculty.', 5000); }
-        if (!own) await setDoc(doc(db, 'subjects', free.id), { faculty: em }, { merge: true });
+        if (!subs.some(x => x.faculty === em)) { await signOut(auth); return toast('This course code is not assigned to your email. Ask your class madam (admin).', 6000); }
       }
       S.role = 'teacher'; S.email = em; S.tr = roleOf(S.email);
       go.log('teacher', S.email); go.afterLogin();
@@ -336,6 +334,7 @@ const go = {
         const denied = (x.code || '').includes('permission-denied');
         return toast(denied ? 'Secret code wrong, or Firestore rules are not published (' + code.length + ' chars typed)' : 'Error: ' + (x.code || x.message), 6000);
       }
+      if (S.lm !== 'admin') { await signOut(auth); toast('Account ready. Now login with your course code.', 5000); return go.tLogin(); }
       S.role = 'teacher'; S.email = e; S.tr = roleOf(e); toast('Account ready'); go.afterLogin();
     } catch (err) { toast(errMsg(err)); }
   },
@@ -382,33 +381,10 @@ const go = {
     if (isAdmin()) return go.years();
     loading('Welcome');
     await go.loadMine();
-    S.mine.length ? go.years() : go.claim();
+    S.mine.length ? go.years() : go.noSub();
   },
-  async claim(y) {
-    if (y) S.cy = y;
-    loading('My Class & Subject');
-    try {
-      await go.loadMine();
-      const sn = await getDocs(query(collection(db, 'subjects'), where('year', '==', S.cy)));
-      const list = sn.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name));
-      let body = '<div class="card"><b>Which class and subject do you teach?</b><p class="muted" style="text-align:left">Pick the class (year), then tap your subject. You can add more subjects for other classes.</p></div>';
-      body += '<div class="tabs">' + [1, 2, 3, 4].map(n => `<button class="btn ${n === S.cy ? '' : 'alt'} sm" onclick="go.claim(${n})">${n} Yr</button>`).join('') + '</div>';
-      body += list.length ? list.map(s => {
-        const mine = s.faculty === S.email, taken = s.faculty && !mine;
-        return `<div class="card" style="padding:12px"><div class="row" style="margin:0"><div class="nm"><b>${esc(subLabel(s))}</b>${mine ? '<span class="badge">Yours</span>' : ''}${taken ? `<small>Taken by ${esc(s.faculty)}</small>` : ''}</div>` +
-          (mine ? `<button class="btn alt sm" data-id="${s.id}" onclick="go.dropMine(this.dataset.id)">Remove</button>`
-                : taken ? '' : `<button class="btn sm" data-id="${s.id}" onclick="go.pickMine(this.dataset.id)">Select</button>`) + '</div></div>';
-      }).join('') : `<p class="muted">No subjects added for ${S.cy} Year yet. Ask your class madam (admin).</p>`;
-      if (S.mine.length) body += '<button class="btn" onclick="go.years()">Continue ›</button>';
-      shell('My Class & Subject', S.mine.length ? 'go.years()' : '', body, true);
-    } catch (err) { toast(errMsg(err)); go.years(); }
-  },
-  async pickMine(id) {
-    try { await setDoc(doc(db, 'subjects', id), { faculty: S.email }, { merge: true }); toast('Subject selected ✔'); go.claim(); } catch (err) { toast(errMsg(err)); }
-  },
-  async dropMine(id) {
-    if (!confirm('Remove this subject from your list?')) return;
-    try { await setDoc(doc(db, 'subjects', id), { faculty: '' }, { merge: true }); go.claim(); } catch (err) { toast(errMsg(err)); }
+  noSub() {
+    shell('Welcome', '', `<div class="card big"><h3>No subject assigned</h3><p class="muted">Ask your class madam (admin) to assign your subject to your email.</p></div>`, true);
   },
 
   /* ---------- Navigation ---------- */
@@ -417,8 +393,8 @@ const go = {
     const ys = faculty ? [...new Set(S.mine.map(x => x.year))].sort() : [1, 2, 3, 4];
     let body = ys.length
       ? '<div class="grid">' + ys.map(y => `<button class="btn" onclick="go.types(${y})">${y} Year</button>`).join('') + '</div>'
-      : '<p class="muted">Select your class and subject first</p>';
-    if (faculty) body += '<br><p class="muted">' + S.mine.map(x => `${x.year} Yr · ${esc(subLabel(x))}`).join('<br>') + '</p><button class="btn alt" onclick="go.claim()">📚 My Class &amp; Subject</button>';
+      : '<p class="muted">No subject assigned yet. Ask your class madam (admin).</p>';
+    if (faculty) body += '<br><p class="muted">' + S.mine.map(x => `${x.year} Yr · ${esc(subLabel(x))}`).join('<br>') + '</p>';
     if (isAdmin()) body += '<br><button class="btn alt" onclick="go.subjects()">📚 Subjects &amp; Faculty</button><button class="btn alt" onclick="go.manage()">👥 Manage Students</button><button class="btn alt" onclick="go.notice()">📢 Notice (login page)</button><button class="btn alt" onclick="go.history()">🕘 Login History</button>';
     const title = S.role === 'teacher' ? (isAdmin() ? 'Admin · Select Year' : 'Faculty · Select Year') : `Hi, ${S.sname || S.student}`;
     if (S.role === 'teacher') body = `<p class="muted">${esc(S.email)}</p>` + body;
@@ -496,6 +472,7 @@ const go = {
       const d = sc.exists() ? sc.data() : {};
       const vals = d.marks || {}, max = d.max || 100;
       let body = `<div class="card"><label>${esc(subLabel(sub))} · out of (max marks)</label><input id="mx" type="number" min="1" value="${max}"></div>`;
+      if (d.by) body += `<p class="muted">Last saved by ${esc(d.by)}${d.at && d.at.toDate ? ' · ' + d.at.toDate().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</p>`;
       if (!list.length) body += `<p class="muted">No students in ${S.year} Year yet. The admin adds them in Manage Students.</p>`;
       else body += '<div class="card">' + list.map(s =>
         `<div class="row"><div class="nm">${esc(s.name)}<small>${esc(s.roll)}</small></div><input type="number" step="any" min="0" data-roll="${esc(s.roll)}" value="${esc(vals[s.roll] ?? '')}"></div>`
@@ -648,8 +625,23 @@ const go = {
         ? '<p class="muted">Last 100 logins</p><div class="card">' + rows.map(x =>
             `<div class="row"><div class="nm">${x.type === 'teacher' ? '👩‍🏫' : '🧑‍🎓'} ${esc(x.who)}<small>${esc(fmt(x.at))}</small></div></div>`).join('') + '</div>'
         : '<p class="muted">No logins recorded yet</p>';
-      shell('Login History', 'go.years()', body, true);
+      shell('Login History', 'go.years()', body + (rows.length ? '<button class="btn red" onclick="go.clearHistory()">🗑 Clear Login History</button>' : ''), true);
     } catch (err) { toast(errMsg(err)); go.years(); }
+  },
+
+  async clearHistory() {
+    if (!isAdmin()) return toast('Only admin can delete');
+    if (!confirm('Delete the whole login history? This cannot be undone.')) return;
+    try {
+      for (;;) {
+        const sn = await getDocs(query(collection(db, 'loginLog'), limit(400)));
+        if (sn.empty) break;
+        const b = writeBatch(db);
+        sn.docs.forEach(d => b.delete(d.ref));
+        await b.commit();
+      }
+      toast('Login history deleted'); go.history();
+    } catch (err) { toast(errMsg(err)); }
   },
 
   /* ---------- Admin: manage students + PINs ---------- */
